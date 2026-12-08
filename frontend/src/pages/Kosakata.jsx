@@ -2,7 +2,9 @@ import { useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import KosakataForm from '../components/KosakataForm';
 import KosakataList from '../components/KosakataList';
+import StatistikKosakata from '../components/StatistikKosakata';
 import { useKosakata } from '../hooks/useKosakata';
+import { useStatistik } from '../hooks/useStatistik';
 import { speakJapanese } from '../utils/speech';
 
 export default function Kosakata({ setActiveTab }) {
@@ -14,6 +16,7 @@ export default function Kosakata({ setActiveTab }) {
     ubahKosakata,
     hapusKosakata,
   } = useKosakata();
+  const { statistik } = useStatistik(isLoading || error ? null : kosakata);
   const [activeWord, setActiveWord] = useState(null);
   const [prosesId, setProsesId] = useState(null);
   const [aksiError, setAksiError] = useState(null);
@@ -63,6 +66,8 @@ export default function Kosakata({ setActiveTab }) {
               <span className="display-3 text-danger serif">語</span>
             </div>
           </section>
+
+          <StatistikKosakata statistik={statistik} />
 
           <KosakataForm onAddKosakata={tambahKosakata} />
 

@@ -26,6 +26,7 @@ async function request(path = '', options = {}) {
 
 export const kosakataApi = {
   getAll: () => request(),
+  getStatistik: () => request('/statistik'),
   create: (kosakata) =>
     request('', { method: 'POST', body: JSON.stringify(kosakata) }),
   update: (id, perubahan) =>
