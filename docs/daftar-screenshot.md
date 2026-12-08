@@ -1,6 +1,50 @@
-# Daftar Screenshot Tugas 9 — NestJS Dasar + Struktur MVC
+# Daftar Screenshot Pengerjaan Tugas
 
-Semua file berada di folder [`screenshots/`](screenshots/). Kolom **Bagian** mengikuti nomor langkah pada soal Tugas 9.
+Screenshot dipisah per tugas di dalam folder [`screenshots/`](screenshots/).
+
+- [Tugas 10: Implementasi REST API + PostgreSQL + ORM (Prisma)](#tugas-10-implementasi-rest-api--postgresql--orm-prisma)
+- [Tugas 9: NestJS Dasar + Struktur MVC](#tugas-9-nestjs-dasar--struktur-mvc)
+
+## Tugas 10: Implementasi REST API + PostgreSQL + ORM (Prisma)
+
+Semua file berada di folder [`screenshots/tugas-10/`](screenshots/tugas-10/). Kolom **Bagian** mengikuti nomor instruksi pada soal Tugas 10.
+
+| No | File | Judul | Bagian |
+|----|------|-------|--------|
+| 1 | `01-database-dibuat-pgadmin.png` | Database `yukikotoba_db` dibuat di pgAdmin (tabel masih kosong) | Instruksi 1: Server PostgreSQL dan database |
+| 2 | `02-instalasi-prisma.png` | Instalasi Prisma 7 (`prisma`, `tsx`, `@prisma/client`, `@prisma/adapter-pg`, `dotenv`) | Instruksi 2: Persiapan Prisma |
+| 3 | `03-prisma-init.png` | Inisialisasi Prisma dengan `npx prisma init` (membuat `schema.prisma`, `prisma7.config.ts`, `.env`) | Instruksi 2: Persiapan Prisma |
+| 4 | `04-schema-prisma-kosakata.png` | Model `Kosakata` dan enum `JlptLevel` di `schema.prisma` | Instruksi 2: Rancangan model Prisma |
+| 5 | `05-prisma-migrate-dev.png` | Migrasi awal `npx prisma migrate dev --name init_kosakata` berhasil | Instruksi 3: Migrasi awal |
+| 6 | `06-tabel-kosakata-pgadmin.png` | Tabel `kosakata` beserta kolomnya terbentuk di PostgreSQL (dilihat di pgAdmin) | Instruksi 3: Migrasi awal |
+| 7 | `07-prisma-generate.png` | Membuat Prisma Client dengan `npx prisma generate` | Instruksi 3: Migrasi awal |
+| 8 | `08-prisma-service.png` | `PrismaService` sebagai provider yang terhubung ke PostgreSQL lewat adapter `PrismaPg` | Instruksi 4: PrismaService |
+| 9 | `09-server-terhubung-database.png` | Server NestJS berjalan dan `PrismaModule` berhasil dimuat | Instruksi 4: PrismaService |
+| 10 | `10-service-kosakata-prisma.png` | `KosakataService` memakai Prisma Client menggantikan penyimpanan array | Instruksi 4: Menghubungkan PrismaService ke service |
+| 11 | `11-unit-test-service-prisma.png` | Hasil unit test dengan `PrismaService` tiruan (20 test lulus) | Instruksi 4: Menghubungkan PrismaService ke service (tambahan) |
+| 12 | `12-e2e-test-database.png` | Hasil e2e test dengan database PostgreSQL sungguhan (5 test lulus) | Instruksi 4: Menghubungkan PrismaService ke service (tambahan) |
+| 13 | `13-seed-data-awal.png` | Mengisi 30 kosakata awal dengan `npx prisma db seed` | Instruksi 5: Data awal |
+| 14 | `14-data-kosakata-pgadmin.png` | Isi tabel `kosakata` setelah seed (30 baris) di pgAdmin | Instruksi 5: Data awal |
+| 15 | `15-crud-post-tambah.png` | REST Client: POST `/kosakata` menyimpan kosakata ke database (201 Created) | Instruksi 5: CRUD (create) |
+| 16 | `16-crud-get-semua.png` | REST Client: GET `/kosakata` mengambil semua kosakata dari database (200 OK) | Instruksi 5: CRUD (read) |
+| 17 | `17-crud-patch-ubah.png` | REST Client: PATCH `/kosakata/:id` mengubah kosakata di database (200 OK) | Instruksi 5: CRUD (update) |
+| 18 | `18-crud-error-409.png` | REST Client: kosakata duplikat ditolak oleh constraint `@unique` (409 Conflict) | Instruksi 5: CRUD (error) |
+| 19 | `19-data-tetap-ada-setelah-restart.png` | Setelah server di-restart, kosakata masih bisa diambil dengan GET `/kosakata/:id` (data permanen) | Instruksi 5: Data tersimpan permanen |
+| 20 | `20-data-tersimpan-pgadmin.png` | Data kosakata yang diubah lewat API tersimpan di tabel PostgreSQL | Instruksi 5: Data tersimpan permanen |
+| 21 | `21-crud-delete-hapus.png` | REST Client: DELETE `/kosakata/:id` menghapus kosakata dari database (200 OK) | Instruksi 5: CRUD (delete) |
+| 22 | `22-crud-error-404.png` | REST Client: kosakata yang sudah dihapus tidak ditemukan (404 Not Found) | Instruksi 5: CRUD (error) |
+| 23 | `23-statistik-service.png` | Method `statistik()` dengan query lanjutan `count`, `where`, `groupBy`, dan `$transaction` | Instruksi 6 (opsional): Endpoint query lanjutan |
+| 24 | `24-rest-get-statistik.png` | REST Client: GET `/kosakata/statistik` (200 OK) | Instruksi 6 (opsional): Endpoint query lanjutan |
+| 25 | `25-unit-test-statistik.png` | Hasil unit test termasuk test statistik (22 test lulus) | Instruksi 6 (opsional): Endpoint query lanjutan (tambahan) |
+| 26 | `26-e2e-test-statistik.png` | Hasil e2e test termasuk test statistik (6 test lulus) | Instruksi 6 (opsional): Endpoint query lanjutan (tambahan) |
+| 27 | `27-tampilan-desktop-progres-belajar.png` | Tampilan desktop: halaman Kosakata dengan kartu Progres Belajar dari endpoint statistik | Tampilan desktop |
+| 28 | `28-tampilan-desktop-update-hafal.png` | Tampilan desktop: persentase progres berubah setelah kosakata ditandai hafal | Tampilan desktop |
+| 29 | `29-tampilan-mobile-progres-belajar.png` | Tampilan mobile (DevTools): kartu Progres Belajar | Tampilan mobile |
+| 30 | `30-tampilan-mobile-daftar-kosakata.png` | Tampilan mobile (DevTools): daftar kosakata dari database | Tampilan mobile |
+
+## Tugas 9: NestJS Dasar + Struktur MVC
+
+Semua file berada di folder [`screenshots/tugas-09/`](screenshots/tugas-09/). Kolom **Bagian** mengikuti nomor langkah pada soal Tugas 9.
 
 | No | File | Judul | Bagian |
 |----|------|-------|--------|
