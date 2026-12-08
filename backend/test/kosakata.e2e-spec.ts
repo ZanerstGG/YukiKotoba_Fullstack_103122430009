@@ -76,4 +76,23 @@ describe('Kosakata (e2e): penanganan error', () => {
   it('400 Bad Request: format id bukan UUID', async () => {
     await request(app.getHttpServer()).delete('/kosakata/abc').expect(400);
   });
+
+  it('200 OK: statistik menghitung kosakata yang baru ditambah', async () => {
+    const sebelum = await request(app.getHttpServer())
+      .get('/kosakata/statistik')
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/kosakata')
+      .send({ ...kosakataBaru, sudahHafal: true })
+      .expect(201);
+
+    const sesudah = await request(app.getHttpServer())
+      .get('/kosakata/statistik')
+      .expect(200);
+
+    expect(sesudah.body.total).toBe(sebelum.body.total + 1);
+    expect(sesudah.body.sudahHafal).toBe(sebelum.body.sudahHafal + 1);
+    expect(sesudah.body.perLevel).toHaveLength(5);
+  });
 });

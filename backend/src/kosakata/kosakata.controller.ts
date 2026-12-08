@@ -11,6 +11,7 @@ import {
 import { CreateKosakataDto } from './dto/create-kosakata.dto.js';
 import { UpdateKosakataDto } from './dto/update-kosakata.dto.js';
 import { Kosakata } from './entities/kosakata.entity.js';
+import { StatistikKosakata } from './entities/statistik-kosakata.entity.js';
 import { KosakataService } from './kosakata.service.js';
 
 @Controller('kosakata')
@@ -25,6 +26,12 @@ export class KosakataController {
   @Get()
   findAll(): Promise<Kosakata[]> {
     return this.kosakataService.findAll();
+  }
+
+  // Harus ditulis sebelum @Get(':id'), kalau tidak "statistik" dianggap sebagai id
+  @Get('statistik')
+  statistik(): Promise<StatistikKosakata> {
+    return this.kosakataService.statistik();
   }
 
   @Get(':id')

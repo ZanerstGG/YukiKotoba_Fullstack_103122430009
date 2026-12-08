@@ -37,12 +37,15 @@ describe('KosakataService', () => {
 
   // PrismaService tiruan, jadi unit test tidak butuh database sungguhan
   const prismaTiruan = {
+    $transaction: vi.fn(),
     kosakata: {
       create: vi.fn(),
       findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
+      count: vi.fn(),
+      groupBy: vi.fn(),
     },
   };
 
@@ -149,5 +152,44 @@ describe('KosakataService', () => {
       NotFoundException,
     );
     expect(prismaTiruan.kosakata.delete).not.toHaveBeenCalled();
+  });
+
+  it('statistik: menghitung progres hafalan per level dan kategori', async () => {
+    prismaTiruan.$transaction.mockResolvedValue([
+      4, // total
+      1, // sudah hafal
+      [{ level: 'N5', _count: { _all: 4 } }],
+      [
+        { category: 'Hewan', sudahHafal: false, _count: { _all: 2 } },
+        { category: 'Hewan', sudahHafal: true, _count: { _all: 1 } },
+        { category: 'Salam', sudahHafal: false, _count: { _all: 1 } },
+      ],
+    ]);
+
+    const hasil = await service.statistik();
+
+    expect(hasil.total).toBe(4);
+    expect(hasil.belumHafal).toBe(3);
+    expect(hasil.persentaseHafal).toBe(25);
+    expect(hasil.perLevel).toEqual([
+      { level: 'N5', total: 4 },
+      { level: 'N4', total: 0 },
+      { level: 'N3', total: 0 },
+      { level: 'N2', total: 0 },
+      { level: 'N1', total: 0 },
+    ]);
+    expect(hasil.perKategori).toEqual([
+      { kategori: 'Hewan', total: 3, sudahHafal: 1 },
+      { kategori: 'Salam', total: 1, sudahHafal: 0 },
+    ]);
+  });
+
+  it('statistik: persentase 0 saat database masih kosong', async () => {
+    prismaTiruan.$transaction.mockResolvedValue([0, 0, [], []]);
+
+    const hasil = await service.statistik();
+
+    expect(hasil.persentaseHafal).toBe(0);
+    expect(hasil.perKategori).toEqual([]);
   });
 });

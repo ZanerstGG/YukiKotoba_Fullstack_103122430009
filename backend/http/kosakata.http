@@ -61,3 +61,6 @@ Content-Type: application/json
 
 ### 9
 GET {{baseUrl}}/kosakata/abc
+
+### 10
+GET {{baseUrl}}/kosakata/statistik
