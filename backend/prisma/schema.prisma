@@ -1,0 +1,38 @@
+// Skema database YukiKotoba
+// Dokumentasi: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Level JLPT, dari paling dasar (N5) sampai paling sulit (N1)
+enum JlptLevel {
+  N5
+  N4
+  N3
+  N2
+  N1
+}
+
+// Satu baris = satu kosakata bahasa Jepang
+model Kosakata {
+  id         String    @id @default(uuid()) @db.Uuid
+  nihongo    String    @unique @db.VarChar(50)
+  romaji     String    @db.VarChar(100)
+  arti       String    @db.VarChar(100)
+  category   String    @db.VarChar(60)
+  tag        String?   @db.VarChar(40)
+  level      JlptLevel @default(N5)
+  sudahHafal Boolean   @default(false) @map("sudah_hafal")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@map("kosakata")
+}
