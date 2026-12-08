@@ -11,6 +11,6 @@ export class Kosakata {
   tag: string | null;
   level: JlptLevel;
   sudahHafal: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }

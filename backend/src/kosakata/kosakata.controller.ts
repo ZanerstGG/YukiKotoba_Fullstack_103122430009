@@ -18,17 +18,17 @@ export class KosakataController {
   constructor(private readonly kosakataService: KosakataService) {}
 
   @Post()
-  create(@Body() createKosakataDto: CreateKosakataDto): Kosakata {
+  create(@Body() createKosakataDto: CreateKosakataDto): Promise<Kosakata> {
     return this.kosakataService.create(createKosakataDto);
   }
 
   @Get()
-  findAll(): Kosakata[] {
+  findAll(): Promise<Kosakata[]> {
     return this.kosakataService.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string): Kosakata {
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<Kosakata> {
     return this.kosakataService.findOne(id);
   }
 
@@ -36,12 +36,12 @@ export class KosakataController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateKosakataDto: UpdateKosakataDto,
-  ): Kosakata {
+  ): Promise<Kosakata> {
     return this.kosakataService.update(id, updateKosakataDto);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string): Kosakata {
+  remove(@Param('id', ParseUUIDPipe) id: string): Promise<Kosakata> {
     return this.kosakataService.remove(id);
   }
 }

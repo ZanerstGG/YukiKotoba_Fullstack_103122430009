@@ -1,82 +1,67 @@
-import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   Injectable,
   NotFoundException,
-  OnModuleInit,
 } from '@nestjs/common';
-import { kosakataAwal } from './data/kosakata-awal.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateKosakataDto } from './dto/create-kosakata.dto.js';
 import { UpdateKosakataDto } from './dto/update-kosakata.dto.js';
 import { Kosakata } from './entities/kosakata.entity.js';
 
 @Injectable()
-export class KosakataService implements OnModuleInit {
-  private kosakata: Kosakata[] = [];
+export class KosakataService {
+  constructor(private readonly prisma: PrismaService) {}
 
-  onModuleInit(): void {
-    [...kosakataAwal].reverse().forEach((item) => this.create(item));
+  async create(createKosakataDto: CreateKosakataDto): Promise<Kosakata> {
+    try {
+      return await this.prisma.kosakata.create({ data: createKosakataDto });
+    } catch (error) {
+      this.tanganiDuplikat(error, createKosakataDto.nihongo);
+    }
   }
 
-  create(createKosakataDto: CreateKosakataDto): Kosakata {
-    this.pastikanBelumAda(createKosakataDto.nihongo);
-
-    const sekarang = new Date().toISOString();
-    const kosakataBaru: Kosakata = {
-      id: randomUUID(),
-      nihongo: createKosakataDto.nihongo,
-      romaji: createKosakataDto.romaji,
-      arti: createKosakataDto.arti,
-      category: createKosakataDto.category,
-      tag: createKosakataDto.tag ?? null,
-      level: createKosakataDto.level ?? 'N5',
-      sudahHafal: createKosakataDto.sudahHafal ?? false,
-      createdAt: sekarang,
-      updatedAt: sekarang,
-    };
-
-    this.kosakata.push(kosakataBaru);
-    return kosakataBaru;
+  findAll(): Promise<Kosakata[]> {
+    return this.prisma.kosakata.findMany({ orderBy: { createdAt: 'desc' } });
   }
 
-  findAll(): Kosakata[] {
-    return [...this.kosakata].reverse();
-  }
-
-  findOne(id: string): Kosakata {
-    const kosakata = this.kosakata.find((item) => item.id === id);
+  async findOne(id: string): Promise<Kosakata> {
+    const kosakata = await this.prisma.kosakata.findUnique({ where: { id } });
     if (!kosakata) {
       throw new NotFoundException(`Kosakata dengan id ${id} tidak ditemukan`);
     }
     return kosakata;
   }
 
-  update(id: string, updateKosakataDto: UpdateKosakataDto): Kosakata {
-    const kosakata = this.findOne(id);
+  async update(
+    id: string,
+    updateKosakataDto: UpdateKosakataDto,
+  ): Promise<Kosakata> {
+    await this.findOne(id);
 
-    const nihongoBerubah =
-      updateKosakataDto.nihongo !== undefined &&
-      updateKosakataDto.nihongo !== kosakata.nihongo;
-    if (nihongoBerubah) {
-      this.pastikanBelumAda(updateKosakataDto.nihongo!);
+    try {
+      return await this.prisma.kosakata.update({
+        where: { id },
+        data: updateKosakataDto,
+      });
+    } catch (error) {
+      this.tanganiDuplikat(error, updateKosakataDto.nihongo);
     }
-
-    Object.assign(kosakata, updateKosakataDto, {
-      updatedAt: new Date().toISOString(),
-    });
-    return kosakata;
   }
 
-  remove(id: string): Kosakata {
-    const kosakata = this.findOne(id);
-    this.kosakata = this.kosakata.filter((item) => item.id !== id);
-    return kosakata;
+  async remove(id: string): Promise<Kosakata> {
+    await this.findOne(id);
+    return this.prisma.kosakata.delete({ where: { id } });
   }
 
-  private pastikanBelumAda(nihongo: string): void {
-    const sudahAda = this.kosakata.some((item) => item.nihongo === nihongo);
-    if (sudahAda) {
+  // P2002 = pelanggaran @unique (tulisan Jepang yang sama sudah ada)
+  private tanganiDuplikat(error: unknown, nihongo?: string): never {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
       throw new ConflictException(`Kosakata "${nihongo}" sudah ada`);
     }
+    throw error;
   }
 }

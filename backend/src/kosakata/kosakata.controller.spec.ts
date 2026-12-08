@@ -7,7 +7,7 @@ describe('KosakataController', () => {
 
   const serviceTiruan = {
     create: vi.fn(),
-    findAll: vi.fn().mockReturnValue([]),
+    findAll: vi.fn().mockResolvedValue([]),
     findOne: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
@@ -24,21 +24,21 @@ describe('KosakataController', () => {
     controller = module.get<KosakataController>(KosakataController);
   });
 
-  it('findAll: meneruskan request ke service', () => {
-    expect(controller.findAll()).toEqual([]);
+  it('findAll: meneruskan request ke service', async () => {
+    expect(await controller.findAll()).toEqual([]);
     expect(serviceTiruan.findAll).toHaveBeenCalledTimes(1);
   });
 
-  it('update: meneruskan id dan data ke service', () => {
-    controller.update('id-1', { sudahHafal: true });
+  it('update: meneruskan id dan data ke service', async () => {
+    await controller.update('id-1', { sudahHafal: true });
 
     expect(serviceTiruan.update).toHaveBeenCalledWith('id-1', {
       sudahHafal: true,
     });
   });
 
-  it('remove: meneruskan id ke service', () => {
-    controller.remove('id-1');
+  it('remove: meneruskan id ke service', async () => {
+    await controller.remove('id-1');
 
     expect(serviceTiruan.remove).toHaveBeenCalledWith('id-1');
   });
