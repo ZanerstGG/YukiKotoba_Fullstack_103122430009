@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:3001
+
+### 1. Register akun baru
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nama": "Izzan",
+  "email": "izzan@yukikotoba.test",
+  "password": "rahasia123"
+}
+
+### 2. Register dengan email yang sama lagi
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nama": "Izzan",
+  "email": "izzan@yukikotoba.test",
+  "password": "rahasia123"
+}
+
+### 3. Register dengan data tidak valid
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nama": "",
+  "email": "bukan-email",
+  "password": "123"
+}
+
+### 4. Login berhasil
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "izzan@yukikotoba.test",
+  "password": "rahasia123"
+}
+
+### 5. Login dengan password salah (401 Unauthorized)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "izzan@yukikotoba.test",
+  "password": "password-salah"
+}

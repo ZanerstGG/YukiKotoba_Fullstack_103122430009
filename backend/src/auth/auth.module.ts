@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import { JwtModule, type JwtSignOptions } from '@nestjs/jwt';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+
+@Module({
+  imports: [
+    // registerAsync: nilai .env dibaca saat aplikasi start, bukan saat file di-import
+    JwtModule.registerAsync({
+      // global: JwtService bisa dipakai di modul lain (dipakai Guard di langkah berikutnya)
+      global: true,
+      useFactory: () => {
+        const secret = process.env.JWT_SECRET;
+        if (!secret) {
+          throw new Error(
+            'JWT_SECRET belum diisi di backend/.env (lihat .env.example)',
+          );
+        }
+        return {
+          secret,
+          signOptions: {
+            // Contoh nilai: "15m", "1h", "1d" (format dari library ms)
+            expiresIn: (process.env.JWT_EXPIRES_IN ??
+              '1h') as JwtSignOptions['expiresIn'],
+          },
+        };
+      },
+    }),
+  ],
+  controllers: [AuthController],
+  providers: [AuthService],
+})
+export class AuthModule {}
