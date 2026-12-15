@@ -49,16 +49,3 @@ model User {
 
   @@map("users")
 }
-
-// Satu baris = satu akun pengguna (dipakai untuk login / JWT Auth)
-// Password TIDAK disimpan apa adanya, hanya hasil hash bcrypt-nya
-model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  nama         String   @db.VarChar(60)
-  email        String   @unique @db.VarChar(120)
-  passwordHash String   @map("password_hash") @db.VarChar(100)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
-
-  @@map("users")
-}
