@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Header({ activeTab, setActiveTab, theme, setTheme }) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -44,16 +46,48 @@ export default function Header({ activeTab, setActiveTab, theme, setTheme }) {
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 d-flex align-items-center gap-2"
-          aria-label="Ganti tema"
-          title={`Ganti ke tema ${theme === 'dark' ? 'terang' : 'gelap'}`}
-        >
-          <i className={`bi bi-${theme === 'dark' ? 'sun-fill text-warning' : 'moon-stars-fill'}`} />
-          <span className="small d-none d-sm-inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
-        </button>
+        <div className="d-flex align-items-center gap-2">
+          {user ? (
+            <>
+              <span className="small text-body-secondary d-none d-md-inline text-truncate" style={{ maxWidth: '12rem' }}>
+                <i className="bi bi-person-circle me-1" aria-hidden="true" />
+                Halo, <span className="fw-semibold text-body">{user.nama}</span>
+              </span>
+              <button
+                type="button"
+                onClick={logout}
+                className="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 d-flex align-items-center gap-2"
+                title="Keluar dari akun"
+              >
+                <i className="bi bi-box-arrow-right" aria-hidden="true" />
+                <span className="small d-none d-sm-inline">Keluar</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setActiveTab('masuk')}
+              className={`btn btn-sm rounded-pill px-3 py-1 d-flex align-items-center gap-2 ${
+                activeTab === 'masuk' ? 'btn-danger' : 'btn-outline-danger'
+              }`}
+              title="Masuk atau daftar akun"
+            >
+              <i className="bi bi-box-arrow-in-right" aria-hidden="true" />
+              <span className="small">Masuk</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 d-flex align-items-center gap-2"
+            aria-label="Ganti tema"
+            title={`Ganti ke tema ${theme === 'dark' ? 'terang' : 'gelap'}`}
+          >
+            <i className={`bi bi-${theme === 'dark' ? 'sun-fill text-warning' : 'moon-stars-fill'}`} />
+            <span className="small d-none d-sm-inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+        </div>
       </div>
 
       <div className="container-xl">

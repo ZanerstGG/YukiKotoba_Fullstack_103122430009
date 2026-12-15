@@ -9,6 +9,7 @@ import Kanji from './pages/Kanji';
 import Kosakata from './pages/Kosakata';
 import Lencana from './pages/Lencana';
 import Belajar from './pages/Belajar';
+import Masuk from './pages/Masuk';
 
 function App() {
   const [theme, setTheme] = useState(() => {
@@ -44,6 +45,7 @@ function App() {
         {activeTab === 'kosakata' && <Kosakata setActiveTab={setActiveTab} />}
         {activeTab === 'lencana' && <Lencana setActiveTab={setActiveTab} />}
         {activeTab === 'belajar' && <Belajar setActiveTab={setActiveTab} />}
+        {activeTab === 'masuk' && <Masuk setActiveTab={setActiveTab} />}
       </div>
 
       <Footer />

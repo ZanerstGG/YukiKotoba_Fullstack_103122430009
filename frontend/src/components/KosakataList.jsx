@@ -5,6 +5,8 @@ export default function KosakataList({
   onToggleHafal,
   onDelete,
   prosesId,
+  // false = belum login: tombol Hafal & Hapus disembunyikan (endpoint-nya privat)
+  bisaMengubah = true,
 }) {
   const jumlahHafal = items.filter((item) => item.sudahHafal).length;
 
@@ -64,32 +66,34 @@ export default function KosakataList({
                     </div>
                   </div>
 
-                  <div className="btn-group btn-group-sm" role="group" aria-label={`Aksi untuk ${item.nihongo}`}>
-                    <button
-                      type="button"
-                      className={`btn ${item.sudahHafal ? 'btn-success' : 'btn-outline-success'}`}
-                      disabled={sedangDiproses}
-                      onClick={() => onToggleHafal(item)}
-                      aria-pressed={item.sudahHafal}
-                      title={item.sudahHafal ? 'Tandai belum hafal' : 'Tandai sudah hafal'}
-                    >
-                      <i
-                        className={`bi ${item.sudahHafal ? 'bi-check-circle-fill' : 'bi-check-circle'} me-1`}
-                        aria-hidden="true"
-                      />
-                      Hafal
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-outline-danger"
-                      disabled={sedangDiproses}
-                      onClick={() => onDelete(item)}
-                      aria-label={`Hapus ${item.nihongo}`}
-                      title="Hapus kosakata"
-                    >
-                      <i className="bi bi-trash" aria-hidden="true" />
-                    </button>
-                  </div>
+                  {bisaMengubah && (
+                    <div className="btn-group btn-group-sm" role="group" aria-label={`Aksi untuk ${item.nihongo}`}>
+                      <button
+                        type="button"
+                        className={`btn ${item.sudahHafal ? 'btn-success' : 'btn-outline-success'}`}
+                        disabled={sedangDiproses}
+                        onClick={() => onToggleHafal(item)}
+                        aria-pressed={item.sudahHafal}
+                        title={item.sudahHafal ? 'Tandai belum hafal' : 'Tandai sudah hafal'}
+                      >
+                        <i
+                          className={`bi ${item.sudahHafal ? 'bi-check-circle-fill' : 'bi-check-circle'} me-1`}
+                          aria-hidden="true"
+                        />
+                        Hafal
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger"
+                        disabled={sedangDiproses}
+                        onClick={() => onDelete(item)}
+                        aria-label={`Hapus ${item.nihongo}`}
+                        title="Hapus kosakata"
+                      >
+                        <i className="bi bi-trash" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </li>
             );
