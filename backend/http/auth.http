@@ -73,3 +73,15 @@ Content-Type: application/json
 
 ### 10. Melihat daftar kosakata tetap bisa TANPA token
 GET {{baseUrl}}/kosakata
+
+### 11. Cek security header dari helmet
+GET {{baseUrl}}/kosakata/statistik
+
+### 12. Rate limiting login: klik "Send Request" 6x berturut-turut
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "izzan@yukikotoba.test",
+  "password": "password-salah"
+}

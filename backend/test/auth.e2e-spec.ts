@@ -1,8 +1,9 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { setupAplikasi } from './../src/app.setup.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
 // Akun khusus test, supaya tidak bentrok dengan akun asli di database
@@ -25,13 +26,8 @@ describe('Auth (e2e): register & login', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    // Pengaturan yang sama persis dengan main.ts (helmet, CORS, ValidationPipe)
+    setupAplikasi(app);
     await app.init();
 
     prisma = app.get(PrismaService);
@@ -130,6 +126,33 @@ describe('Auth (e2e): register & login', () => {
 
     it('200 saat GET /kosakata (publik) tanpa token', async () => {
       await request(app.getHttpServer()).get('/kosakata').expect(200);
+    });
+  });
+
+  describe('keamanan dasar: helmet & rate limiting', () => {
+    it('helmet memasang security header dan menyembunyikan X-Powered-By', async () => {
+      const res = await request(app.getHttpServer()).get('/').expect(200);
+
+      expect(res.headers['content-security-policy']).toBeDefined();
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+      expect(res.headers['strict-transport-security']).toBeDefined();
+      expect(res.headers['x-powered-by']).toBeUndefined();
+    });
+
+    it('login dibatasi 5x per menit: percobaan ke-6 -> 429 Too Many Requests', async () => {
+      const loginSalah = () =>
+        request(app.getHttpServer())
+          .post('/auth/login')
+          .send({ email: akunUji.email, password: 'password-salah' });
+
+      for (let i = 1; i <= 5; i++) {
+        await loginSalah().expect(401);
+      }
+
+      const res = await loginSalah().expect(429);
+      expect(res.body.message).toContain('Terlalu banyak percobaan');
+      expect(res.headers['retry-after']).toBeDefined();
     });
   });
 });
