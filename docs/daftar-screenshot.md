@@ -2,8 +2,24 @@
 
 Screenshot dipisah per tugas di dalam folder [`screenshots/`](screenshots/).
 
+- [Tugas 11: JWT Auth + Keamanan Dasar](#tugas-11-jwt-auth--keamanan-dasar)
 - [Tugas 10: Implementasi REST API + PostgreSQL + ORM (Prisma)](#tugas-10-implementasi-rest-api--postgresql--orm-prisma)
 - [Tugas 9: NestJS Dasar + Struktur MVC](#tugas-9-nestjs-dasar--struktur-mvc)
+
+## Tugas 11: JWT Auth + Keamanan Dasar
+
+Semua file berada di folder [`screenshots/tugas-11/`](screenshots/tugas-11/). Kolom **Bagian** mengikuti poin "Yang harus dikumpulkan" pada soal Tugas 11.
+
+| No | File | Judul | Bagian |
+|----|------|-------|--------|
+| 1 | `01.png` | Respons `401 Unauthorized` saat `POST /kosakata` (endpoint privat) diakses tanpa token | Bukti JWT Auth: respons 401 tanpa token |
+| 2 | `02.png` | Security header dari helmet (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security`) dan `X-Powered-By` sudah hilang | Bukti keamanan dasar: security header |
+| 3 | `03.png` | Respons `429 Too Many Requests` dengan header `Retry-After: 60` pada percobaan login ke-6 dalam 1 menit | Bukti keamanan dasar: rate limiting |
+| 4 | `04.png` | Tab Network: respons `POST /auth/login` berisi `accessToken`, `tokenType: "Bearer"`, dan data `user` | Bukti JWT Auth: respons login berisi accessToken |
+| 5 | `05.png` | Tab Network: request `PATCH /kosakata/:id` (endpoint privat) membawa header `Authorization: Bearer ...` | Bukti JWT Auth: header Authorization pada endpoint privat |
+| 6 | `06.png` | Tabel `users` di pgAdmin: kolom `password_hash` berisi hash bcrypt (`$2b$10$...`), bukan plaintext | Bukti keamanan dasar: password ter-hash |
+| 7 | `07.png` | Halaman Masuk / Daftar YukiKotoba | Pelengkap: tampilan frontend |
+| 8 | `08.png` | Halaman Kosakata setelah login: Header "Halo, Izzan", tombol Keluar, serta tombol Hafal dan Hapus | Pelengkap: tampilan frontend |
 
 ## Tugas 10: Implementasi REST API + PostgreSQL + ORM (Prisma)
 

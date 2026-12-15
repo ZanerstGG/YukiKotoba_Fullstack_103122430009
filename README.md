@@ -12,23 +12,24 @@
   <a href="#fitur-utama">Fitur</a> ·
   <a href="#tampilan">Tampilan</a> ·
   <a href="#arsitektur">Arsitektur</a> ·
+  <a href="#autentikasi-jwt--keamanan-dasar">Auth &amp; Keamanan</a> ·
   <a href="#dokumentasi-api">API</a> ·
   <a href="#menjalankan-proyek">Menjalankan proyek</a> ·
   <a href="#pengujian">Pengujian</a>
 </p>
 
-YukiKotoba adalah aplikasi web **fullstack** untuk belajar bahasa Jepang bagi pemula. Pengguna dapat menjelajahi huruf Jepang, kanji dasar, latihan kuis, mengelola daftar kosakata pribadi, dan memantau progres hafalannya.
+YukiKotoba adalah aplikasi web **fullstack** untuk belajar bahasa Jepang bagi pemula. Pengguna dapat menjelajahi huruf Jepang, kanji dasar, latihan kuis, mengelola daftar kosakata pribadi, dan memantau progres hafalannya. Untuk mengubah data kosakata, pengguna harus **mendaftar dan masuk (login)** terlebih dahulu.
 
 Proyek ini terdiri dari tiga bagian:
 
 - **Frontend** (`frontend/`): antarmuka web dengan React dan Vite.
-- **Backend** (`backend/`): REST API dengan NestJS yang mengikuti pola MVC dan mengelola data **Kosakata**.
-- **Database**: PostgreSQL yang diakses backend melalui **Prisma ORM**, sehingga data kosakata tersimpan permanen.
+- **Backend** (`backend/`): REST API dengan NestJS yang mengikuti pola MVC, mengelola data **Kosakata**, dan dilindungi **JWT Auth**.
+- **Database**: PostgreSQL yang diakses backend melalui **Prisma ORM**, sehingga data kosakata dan akun pengguna tersimpan permanen.
 
 | Informasi | Keterangan |
 |---|---|
 | Mata kuliah | Perancangan dan Pemrograman Web |
-| Tugas | Bab 9: NestJS Dasar + Struktur MVC<br>Bab 10: Implementasi REST API + PostgreSQL + ORM (Prisma) |
+| Tugas | Bab 9: NestJS Dasar + Struktur MVC<br>Bab 10: Implementasi REST API + PostgreSQL + ORM (Prisma)<br>Bab 11: JWT Auth + Keamanan Dasar |
 | NIM | 103122430009 |
 
 ## Fitur Utama
@@ -36,7 +37,9 @@ Proyek ini terdiri dari tiga bagian:
 - **Peta level** untuk melihat perjalanan belajar secara bertahap.
 - **Materi Hiragana, Katakana, dan Kanji dasar** yang mudah dijelajahi.
 - **Kosakata praktis** lengkap dengan romaji, arti, kategori, level JLPT, dan pelafalan.
-- **Kelola kosakata lewat backend**: menambah kosakata baru, menandai kosakata yang sudah dihafal, dan menghapus kosakata. Semua perubahan **tersimpan permanen di PostgreSQL**, tetap ada walaupun server di-restart.
+- **Daftar dan masuk (login)** dengan akun sendiri. Password disimpan dalam bentuk **hash bcrypt**, dan setelah login pengguna mendapat **token JWT**.
+- **Kelola kosakata lewat backend**: menambah kosakata baru, menandai kosakata yang sudah dihafal, dan menghapus kosakata. Semua perubahan **tersimpan permanen di PostgreSQL**. Melihat kosakata bisa dilakukan siapa saja, sedangkan mengubahnya **wajib login**.
+- **Keamanan dasar**: endpoint privat dijaga Guard JWT (tanpa token → `401`), security header dari **helmet**, dan **rate limiting** login (percobaan ke-6 dalam 1 menit → `429`).
 - **Progres Belajar**: kartu yang menampilkan persentase hafalan, jumlah kosakata per level JLPT, dan progres per kategori. Datanya diambil dari endpoint statistik dan ikut ter-update setiap kali data kosakata berubah.
 - **Pesan error yang jelas** saat data tidak valid, kosakata duplikat, atau server tidak dapat dihubungi.
 - **Latihan kuis dan lencana** untuk menjaga motivasi belajar.
@@ -54,24 +57,32 @@ Proyek ini terdiri dari tiga bagian:
 
 ![Halaman Kosakata dengan kartu Progres Belajar pada tampilan mobile](docs/screenshots/tugas-10/29-tampilan-mobile-progres-belajar.png)
 
+**Halaman Masuk / Daftar** (Tugas 11): pengguna masuk dengan email dan password untuk mendapatkan token JWT.
+
+![Halaman Masuk YukiKotoba pada mode gelap](docs/screenshots/tugas-11/07.png)
+
 Screenshot lainnya ada di [`docs/screenshots/`](docs/screenshots/) (lihat [Dokumentasi Pengerjaan](#dokumentasi-pengerjaan)).
 
 ## Arsitektur
 
 ```text
-┌──────────────────────┐   HTTP + JSON    ┌────────────────────────┐            ┌──────────────────┐
-│  Frontend (React)    │ ───────────────► │  Backend (NestJS)      │   Prisma   │  PostgreSQL      │
-│  localhost:5173      │ ◄─────────────── │  localhost:3001        │   Client   │  localhost:5432  │
-│                      │                  │                        │            │                  │
-│  pages/Kosakata.jsx  │                  │  KosakataController    │            │  yukikotoba_db   │
-│  hooks/useKosakata   │                  │        │               │            │   └─ kosakata    │
-│  hooks/useStatistik  │                  │  KosakataService       │            │                  │
-│  services/kosakataApi│                  │        │               │            │                  │
-└──────────────────────┘                  │  PrismaService ────────┼──────────► │                  │
-                                          └────────────────────────┘            └──────────────────┘
+┌───────────────────────┐                   ┌──────────────────────────┐            ┌──────────────────┐
+│  Frontend (React)     │  HTTP + JSON      │  Backend (NestJS)        │   Prisma   │  PostgreSQL      │
+│  localhost:5173       │  Authorization:   │  localhost:3001          │   Client   │  localhost:5432  │
+│                       │  Bearer <token>   │                          │            │                  │
+│  pages/Masuk.jsx      │ ────────────────► │  helmet (security header)│            │  yukikotoba_db   │
+│  pages/Kosakata.jsx   │ ◄──────────────── │  JwtAuthGuard (global)   │            │   ├─ kosakata    │
+│  context/AuthProvider │                   │   ├─ AuthController      │            │   └─ users       │
+│  hooks/useAuth        │                   │   │   (ThrottlerGuard)   │            │                  │
+│  hooks/useKosakata    │                   │   │   AuthService        │            │                  │
+│  services/apiClient   │                   │   └─ KosakataController  │            │                  │
+│  services/authApi     │                   │       KosakataService    │            │                  │
+│  services/kosakataApi │                   │             │            │            │                  │
+└───────────────────────┘                   │       PrismaService ─────┼──────────► │                  │
+                                            └──────────────────────────┘            └──────────────────┘
 ```
 
-Frontend tidak pernah menyimpan data kosakata sendiri. Semua data diambil dan diubah melalui REST API, lalu backend menyimpannya ke PostgreSQL lewat Prisma.
+Frontend tidak pernah menyimpan data kosakata sendiri. Semua data diambil dan diubah melalui REST API, lalu backend menyimpannya ke PostgreSQL lewat Prisma. Yang disimpan frontend hanya **token JWT** (di `localStorage`), yang otomatis dilampirkan `apiClient` pada setiap request.
 
 ### Pola MVC pada Backend
 
@@ -84,6 +95,8 @@ Frontend tidak pernah menyimpan data kosakata sendiri. Semua data diambil dan di
 | Skema database | `prisma/schema.prisma` | Definisi tabel `kosakata` di PostgreSQL | Model (data) |
 | Akses database | `prisma/prisma.service.ts`, `prisma/prisma.module.ts` | Koneksi ke PostgreSQL, disediakan ke seluruh aplikasi | Model (penyimpanan) |
 | DTO | `dto/create-kosakata.dto.ts`, `dto/update-kosakata.dto.ts` | Bentuk dan aturan validasi data dari client | — |
+| Module, Controller, Service (Auth) | `auth/auth.module.ts`, `auth/auth.controller.ts`, `auth/auth.service.ts` | Register, login, penerbitan JWT, dan profil pengguna | Controller + Model (logika) |
+| Guard | `auth/jwt-auth.guard.ts` | Memeriksa token JWT sebelum endpoint privat dijalankan | — |
 | Respons JSON | — | Hasil yang dikirim ke frontend | View |
 
 Controller memanggil Service, dan Service memanggil `PrismaService`, semuanya melalui **dependency injection**. `PrismaModule` ditandai `@Global()` sehingga `PrismaService` dapat dipakai di module mana pun tanpa di-import ulang.
@@ -146,20 +159,131 @@ model Kosakata {
 
 Riwayat perubahan struktur database tersimpan di `backend/prisma/migrations/`. Data awal berisi 30 kosakata (salam, keluarga, makanan, dan perjalanan) dari `backend/src/kosakata/data/kosakata-awal.ts`, yang dimasukkan dengan `npx prisma db seed`.
 
+### Data Akun: User (Tugas 11)
+
+Tabel `users` menyimpan akun untuk login. Password **tidak pernah disimpan apa adanya**, hanya hasil hash bcrypt-nya.
+
+```prisma
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  nama         String   @db.VarChar(60)
+  email        String   @unique @db.VarChar(120)
+  passwordHash String   @map("password_hash") @db.VarChar(100)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+```
+
+| Field (API) | Kolom (database) | Tipe PostgreSQL | Keterangan |
+|---|---|---|---|
+| `id` | `id` | `UUID` | Dibuat otomatis, primary key, juga dipakai sebagai `sub` di token JWT |
+| `nama` | `nama` | `VARCHAR(60)` | Nama yang ditampilkan di Header ("Halo, ...") |
+| `email` | `email` | `VARCHAR(120)` | Dipakai untuk login, **unik**, disimpan dalam huruf kecil |
+| — | `password_hash` | `VARCHAR(100)` | Hash bcrypt (`$2b$10$...`), **tidak pernah dikirim ke frontend** |
+| `createdAt` | `created_at` | `TIMESTAMP(3)` | Waktu akun dibuat |
+| — | `updated_at` | `TIMESTAMP(3)` | Waktu terakhir diubah |
+
+## Autentikasi (JWT) & Keamanan Dasar
+
+Bagian ini ditambahkan pada **Tugas 11**. Ringkasnya: pengguna mendaftar dan masuk, backend menerbitkan **token JWT**, lalu frontend melampirkan token itu pada setiap request ke endpoint privat.
+
+### Alur JWT Auth
+
+```text
+ Frontend                                         Backend
+ ────────                                         ───────
+ 1. Daftar   POST /auth/register  ─────────────►  bcrypt.hash(password, 10) → simpan ke tabel users
+                                  ◄─────────────  201 + data user (tanpa password)
+
+ 2. Masuk    POST /auth/login     ─────────────►  cari user → bcrypt.compare(password, hash)
+                                  ◄─────────────  200 + { accessToken, tokenType: "Bearer", user }
+    simpan accessToken di localStorage
+
+ 3. Request ke endpoint privat
+    PATCH /kosakata/:id
+    Authorization: Bearer <token> ────────────►  JwtAuthGuard: jwtService.verifyAsync(token)
+                                                   ├─ valid   → lanjut ke controller → 200
+                                  ◄─────────────   └─ tidak ada / palsu / kedaluwarsa → 401
+
+ 4. Keluar   hapus token dari localStorage (JWT bersifat stateless, server tidak menyimpan sesi)
+```
+
+### Endpoint Publik dan Privat
+
+`JwtAuthGuard` dipasang **global** (`APP_GUARD`), sehingga semua endpoint otomatis **privat**. Endpoint yang boleh diakses tanpa login ditandai dengan decorator `@Public()`.
+
+| Endpoint | Akses | Alasan |
+|---|---|---|
+| `POST /auth/register`, `POST /auth/login` | 🌐 Publik | Pengguna belum punya token |
+| `GET /`, `GET /kosakata`, `GET /kosakata/:id`, `GET /kosakata/statistik` | 🌐 Publik | Siapa saja boleh melihat dan belajar |
+| `POST /kosakata`, `PATCH /kosakata/:id`, `DELETE /kosakata/:id` | 🔒 Privat | Mengubah data wajib login |
+| `GET /auth/profil` | 🔒 Privat | Data akun yang sedang login |
+
+### Fitur Keamanan
+
+| Fitur | Cara kerja | Lokasi kode |
+|---|---|---|
+| **Hash password (bcrypt)** | Saat register, password di-hash dengan `bcrypt.hash(password, 10)`. Saat login, `bcrypt.compare()` mencocokkan password dengan hash. Hash yang sama tidak bisa dikembalikan menjadi password asli, dan setiap hash memakai *salt* acak | `backend/src/auth/auth.service.ts` |
+| **Penerbitan JWT** | Login berhasil → `jwtService.signAsync({ sub, email, nama })` menghasilkan `accessToken` yang ditandatangani dengan `JWT_SECRET` dan berlaku 1 jam (`JWT_EXPIRES_IN`) | `backend/src/auth/auth.service.ts`, `auth.module.ts` |
+| **Guard endpoint privat** | Mengambil token dari header `Authorization: Bearer ...`, lalu memverifikasinya. Tanpa token, token palsu, atau token kedaluwarsa → `401 Unauthorized` | `backend/src/auth/jwt-auth.guard.ts`, `public.decorator.ts` |
+| **Security header (helmet)** | Menambahkan `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security`, dan lainnya, serta menghapus `X-Powered-By: Express` | `backend/src/app.setup.ts` |
+| **Rate limiting login** | Maksimal 5 percobaan login per menit per IP. Percobaan ke-6 → `429 Too Many Requests` dengan header `Retry-After` (mencegah *brute force*). Register dibatasi 10 per menit | `backend/src/auth/rate-limit.config.ts`, `auth.controller.ts` |
+| **Pesan error login yang sama** | "Email tidak terdaftar" dan "password salah" sama-sama dibalas *"Email atau password salah"*, supaya penyerang tidak bisa menebak email mana yang terdaftar | `backend/src/auth/auth.service.ts` |
+| **Header Authorization otomatis** | Semua request frontend lewat `apiClient`, yang melampirkan `Authorization: Bearer <token>` jika pengguna sudah login. Jika server membalas `401`, token dihapus dan pengguna otomatis keluar | `frontend/src/services/apiClient.js`, `context/AuthProvider.jsx` |
+
+### Mitigasi Ancaman
+
+| Ancaman | Mitigasi di YukiKotoba |
+|---|---|
+| **SQL Injection** | Semua akses database lewat **Prisma Client** (`findUnique`, `create`, `update`, dan seterusnya). Prisma mengirim input pengguna sebagai **parameter terpisah** dari perintah SQL (*parameterized query*), sehingga input seperti `' OR '1'='1` hanya dianggap teks biasa. Proyek ini tidak memakai `$queryRawUnsafe` atau SQL yang dirangkai dari string. Selain itu, `ValidationPipe` dengan `whitelist` dan `forbidNonWhitelisted` menolak field yang tidak dikenal |
+| **XSS** | React otomatis **meng-escape** teks yang ditampilkan (tidak ada `dangerouslySetInnerHTML`), jadi teks seperti `<script>` di kosakata hanya muncul sebagai tulisan. Backend juga memasang **Content-Security-Policy** melalui helmet. Ini penting karena token disimpan di `localStorage` |
+| **CSRF** | Token dikirim lewat **header `Authorization`**, bukan cookie, sehingga browser tidak melampirkannya otomatis ke request dari situs lain. CORS juga hanya mengizinkan origin frontend (`FRONTEND_URL`) |
+
 ## Dokumentasi API
 
-Base URL: `http://localhost:3001`
+Base URL: `http://localhost:3001`. Endpoint bertanda 🔒 wajib menyertakan header `Authorization: Bearer <accessToken>`.
 
 | Method | Endpoint | Keterangan | Status berhasil |
 |---|---|---|---|
+| `POST` | `/auth/register` | Mendaftar akun baru | `201 Created` |
+| `POST` | `/auth/login` | Masuk dan mendapatkan `accessToken` (dibatasi 5x per menit) | `200 OK` |
+| `GET` 🔒 | `/auth/profil` | Data akun yang sedang login | `200 OK` |
 | `GET` | `/kosakata` | Mengambil semua kosakata (terbaru di atas) | `200 OK` |
 | `GET` | `/kosakata/statistik` | Ringkasan progres hafalan (query lanjutan `count`, `where`, `groupBy`) | `200 OK` |
 | `GET` | `/kosakata/:id` | Mengambil satu kosakata berdasarkan id | `200 OK` |
-| `POST` | `/kosakata` | Menambah kosakata baru | `201 Created` |
-| `PATCH` | `/kosakata/:id` | Mengubah sebagian data kosakata | `200 OK` |
-| `DELETE` | `/kosakata/:id` | Menghapus kosakata | `200 OK` |
+| `POST` 🔒 | `/kosakata` | Menambah kosakata baru | `201 Created` |
+| `PATCH` 🔒 | `/kosakata/:id` | Mengubah sebagian data kosakata | `200 OK` |
+| `DELETE` 🔒 | `/kosakata/:id` | Menghapus kosakata | `200 OK` |
 
-Contoh body untuk `POST /kosakata`:
+Contoh body untuk `POST /auth/register` (untuk `POST /auth/login` cukup `email` dan `password`):
+
+```json
+{
+  "nama": "Izzan",
+  "email": "izzan@yukikotoba.test",
+  "password": "rahasia123"
+}
+```
+
+Contoh respons `POST /auth/login`:
+
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "tokenType": "Bearer",
+  "expiresIn": "1h",
+  "user": {
+    "id": "8e0f3516-8116-4ca0-9736-e46c33d05b0c",
+    "nama": "Izzan",
+    "email": "izzan@yukikotoba.test",
+    "createdAt": "2026-12-15T04:49:37.499Z"
+  }
+}
+```
+
+Contoh body untuk `POST /kosakata` (🔒 wajib token):
 
 ```json
 {
@@ -225,6 +349,9 @@ Validasi menggunakan `class-validator` pada DTO dan `ValidationPipe` yang aktif 
 | `tag` | Opsional, berupa teks (`@IsOptional`, `@IsString`, `@MaxLength`) |
 | `level` | Opsional, harus salah satu dari N5, N4, N3, N2, N1 (`@IsIn`) |
 | `sudahHafal` | Opsional, harus `true` atau `false` (`@IsBoolean`) |
+| `nama` (register) | Wajib, teks, maksimal 60 karakter |
+| `email` (register & login) | Wajib, format email (`@IsEmail`). Spasi dibuang dan diubah ke huruf kecil sebelum diproses |
+| `password` | Register: 8–72 karakter (bcrypt hanya membaca 72 byte pertama). Login: wajib diisi |
 
 Field di luar daftar di atas (misalnya `id` atau `createdAt`) akan ditolak, sehingga client tidak dapat mengubah data yang dikelola server. Batas panjang teks di DTO sama dengan ukuran `VARCHAR` di database.
 
@@ -236,6 +363,10 @@ Field di luar daftar di atas (misalnya `id` atau `createdAt`) akan ditolak, sehi
 | `409 Conflict` | `ConflictException` (dari error Prisma `P2002`) | Tulisan Jepang (`nihongo`) yang sama sudah ada |
 | `400 Bad Request` | `ValidationPipe` | Data tidak lolos aturan validasi DTO |
 | `400 Bad Request` | `ParseUUIDPipe` | Format id bukan UUID |
+| `401 Unauthorized` | `JwtAuthGuard` | Endpoint privat diakses tanpa token, dengan token palsu, atau dengan token kedaluwarsa |
+| `401 Unauthorized` | `UnauthorizedException` (AuthService) | Email atau password salah saat login |
+| `409 Conflict` | `ConflictException` (dari error Prisma `P2002`) | Email sudah terdaftar saat register |
+| `429 Too Many Requests` | `ThrottlerGuard` | Lebih dari 5 percobaan login dalam 1 menit dari IP yang sama |
 
 Contoh respons error:
 
@@ -247,14 +378,25 @@ Contoh respons error:
 }
 ```
 
+Contoh respons saat endpoint privat diakses tanpa token:
+
+```json
+{
+  "message": "Token tidak ditemukan. Silakan login terlebih dahulu",
+  "error": "Unauthorized",
+  "statusCode": 401
+}
+```
+
 ## Teknologi
 
 | Bagian | Teknologi |
 |---|---|
 | Frontend | [React](https://react.dev/) 19, [Vite](https://vite.dev/) 8, [Bootstrap](https://getbootstrap.com/) 5 dan Bootstrap Icons, Web Speech API |
 | Backend | [NestJS](https://nestjs.com/) 12, TypeScript, class-validator, class-transformer |
+| Autentikasi & keamanan | `@nestjs/jwt` (JWT), `bcrypt` (hash password), `helmet` (security header), `@nestjs/throttler` (rate limiting) |
 | Database | [PostgreSQL](https://www.postgresql.org/) 19, [Prisma ORM](https://www.prisma.io/) 7 dengan adapter `@prisma/adapter-pg` |
-| Pengujian | [Vitest](https://vitest.dev/), Supertest, ekstensi REST Client |
+| Pengujian | [Vitest](https://vitest.dev/), Supertest, React Testing Library, jsdom, ekstensi REST Client |
 | Kualitas kode | ESLint (frontend), Oxlint (backend) |
 
 ## Menjalankan Proyek
@@ -277,18 +419,26 @@ Contoh respons error:
 
    ```env
    DATABASE_URL="postgresql://postgres:PASSWORD_KAMU@localhost:5432/yukikotoba_db?schema=public"
+   JWT_SECRET="teks_acak_yang_panjang"
+   JWT_EXPIRES_IN="1h"
+   ```
+
+   Isi `JWT_SECRET` dengan teks acak. Cara membuatnya:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
 
 3. Pasang dependency, buat tabel, buat Prisma Client, lalu isi data awal:
 
    ```bash
    npm install
-   npx prisma migrate dev    # membuat tabel dari folder prisma/migrations
+   npx prisma migrate dev    # membuat tabel kosakata dan users dari folder prisma/migrations
    npx prisma generate       # membuat Prisma Client di src/generated/prisma
    npx prisma db seed        # mengisi 30 kosakata awal
    ```
 
-> File `.env` dan folder `src/generated/prisma` tidak di-commit. `.env` berisi password, sedangkan Prisma Client dapat dibuat ulang kapan saja dengan `npx prisma generate`.
+> File `.env` dan folder `src/generated/prisma` tidak di-commit. `.env` berisi password database dan `JWT_SECRET`, sedangkan Prisma Client dapat dibuat ulang kapan saja dengan `npx prisma generate`.
 
 ### 2. Jalankan backend
 
@@ -309,7 +459,7 @@ npm install
 npm run dev
 ```
 
-Buka `http://localhost:5173` di browser, lalu pilih menu **語 Kosakata** untuk mengelola kosakata dan melihat progres belajar.
+Buka `http://localhost:5173` di browser. Klik **Masuk** di pojok kanan atas, lalu buka tab **Daftar** untuk membuat akun. Setelah masuk, pilih menu **語 Kosakata** untuk mengelola kosakata dan melihat progres belajar.
 
 > Backend, frontend, dan PostgreSQL harus berjalan bersamaan. Karena data disimpan di PostgreSQL, semua perubahan tetap ada walaupun backend di-restart.
 
@@ -320,6 +470,8 @@ Buka `http://localhost:5173` di browser, lalu pilih menu **語 Kosakata** untuk 
 | `DATABASE_URL` | backend (`.env`) | — (**wajib**) | Alamat koneksi PostgreSQL (lihat `backend/.env.example`) |
 | `PORT` | backend (`.env`) | `3001` | Port server backend |
 | `FRONTEND_URL` | backend (`.env`) | `http://localhost:5173` | Alamat frontend yang diizinkan oleh CORS |
+| `JWT_SECRET` | backend (`.env`) | — (**wajib**) | Kunci rahasia untuk menandatangani token JWT. Server tidak mau berjalan jika kosong |
+| `JWT_EXPIRES_IN` | backend (`.env`) | `1h` | Masa berlaku token (contoh: `15m`, `1h`, `1d`) |
 | `VITE_API_URL` | frontend (`.env`) | `http://localhost:3001` | Alamat backend yang dipanggil frontend (lihat `frontend/.env.example`) |
 
 ### Perintah Prisma yang Sering Dipakai
@@ -339,20 +491,26 @@ Buka `http://localhost:5173` di browser, lalu pilih menu **語 Kosakata** untuk 
 ```bash
 cd backend
 npm run lint        # memeriksa kualitas kode
-npm test            # unit test Service, Controller, dan DTO (22 test)
-npm run test:e2e    # e2e test dengan database PostgreSQL (6 test)
+npm test            # unit test Service, Controller, DTO, dan Guard (41 test)
+npm run test:e2e    # e2e test dengan database PostgreSQL (17 test)
 ```
 
 - **Unit test** memakai `PrismaService` tiruan (*mock*), sehingga tidak membutuhkan database. Yang diuji adalah apakah Service memanggil Prisma dengan benar, mengubah error `P2002` menjadi `409`, dan menghitung statistik dengan tepat.
-- **E2E test** menjalankan aplikasi lengkap dan **membutuhkan PostgreSQL yang aktif** serta `.env` yang sudah diisi. Test memakai kata khusus `てすと` yang dihapus lagi sebelum dan sesudah setiap test, sehingga data asli tidak terganggu.
+- **E2E test** menjalankan aplikasi lengkap dan **membutuhkan PostgreSQL yang aktif** serta `.env` yang sudah diisi (termasuk `JWT_SECRET`). Test memakai kata khusus `てすと` dan akun khusus `uji-e2e@yukikotoba.test` yang dihapus lagi sebelum dan sesudah setiap test, sehingga data asli tidak terganggu. Aplikasi di e2e test memakai `setupAplikasi()` yang sama dengan `main.ts`, sehingga helmet ikut teruji.
+- Pengujian Tugas 11 mencakup: password tersimpan sebagai hash bcrypt, login menghasilkan JWT yang valid, Guard menolak request tanpa token, token palsu, dan token kedaluwarsa (`401`), security header helmet terpasang, serta login ke-6 dalam 1 menit ditolak (`429`).
 
 ### Pengujian Manual dengan REST Client
 
-File [`backend/http/kosakata.http`](backend/http/kosakata.http) berisi 10 request untuk menguji semua endpoint, termasuk skenario error dan endpoint statistik. Cara menggunakannya:
+Ada dua file request di folder `backend/http/`:
+
+- [`auth.http`](backend/http/auth.http): 12 request untuk register, login, akses endpoint privat dengan dan tanpa token, cek security header, dan uji rate limiting (`429`).
+- [`kosakata.http`](backend/http/kosakata.http): request untuk semua endpoint kosakata, termasuk skenario error dan endpoint statistik. Request `### 0` (login) dijalankan lebih dulu, lalu token-nya otomatis dipakai oleh request POST, PATCH, dan DELETE.
+
+Cara menggunakannya:
 
 1. Pasang ekstensi **REST Client** (Huachao Mao) di VS Code.
 2. Jalankan backend dengan `npm run start:dev`.
-3. Buka `kosakata.http`, lalu klik **Send Request** di atas setiap request secara berurutan.
+3. Buka `auth.http`, jalankan request nomor 1 (register) dan 4 (login), lalu klik **Send Request** pada request lain secara berurutan.
 
 Untuk membuktikan data tersimpan permanen: jalankan request POST dan PATCH, restart backend, lalu jalankan request GET berdasarkan id. Datanya masih ada.
 
@@ -360,9 +518,12 @@ Untuk membuktikan data tersimpan permanen: jalankan request POST dan PATCH, rest
 
 ```bash
 cd frontend
+npm test            # unit test service dan komponen (15 test)
 npm run lint        # memeriksa kualitas kode
 npm run build       # membuat build produksi
 ```
+
+Unit test frontend menguji `apiClient` (header `Authorization` hanya dikirim jika sudah login, sesi dihapus saat `401`), `authApi` (token disimpan saat login berhasil), `AuthProvider` (cek token ke `/auth/profil`, keluar otomatis saat sesi berakhir), dan halaman Masuk (login, login gagal, daftar lalu masuk otomatis). Request ke backend diganti dengan `fetch` tiruan, jadi tidak membutuhkan backend.
 
 ## Struktur Proyek
 
@@ -371,12 +532,23 @@ YukiKotoba_JapaneseStudy_103122430009/
 ├── README.md
 ├── backend/                      # REST API NestJS
 │   ├── http/
-│   │   └── kosakata.http         # Pengujian endpoint dengan REST Client
+│   │   ├── auth.http             # Pengujian register, login, token, helmet, rate limit
+│   │   └── kosakata.http         # Pengujian endpoint kosakata dengan REST Client
 │   ├── prisma/
 │   │   ├── migrations/           # Riwayat migrasi database (SQL)
-│   │   ├── schema.prisma         # Model Kosakata dan enum JlptLevel
+│   │   ├── schema.prisma         # Model Kosakata, User, dan enum JlptLevel
 │   │   └── seed.ts               # Pengisian 30 kosakata awal
 │   ├── src/
+│   │   ├── auth/                 # JWT Auth (Tugas 11)
+│   │   │   ├── dto/              # RegisterDto, LoginDto
+│   │   │   ├── entities/         # UserPublik, JwtPayload, LoginResponse
+│   │   │   ├── auth.controller.ts   # /auth/register, /auth/login, /auth/profil
+│   │   │   ├── auth.module.ts    # JwtModule, ThrottlerModule, Guard global
+│   │   │   ├── auth.service.ts   # bcrypt hash/compare dan penerbitan JWT
+│   │   │   ├── jwt-auth.guard.ts # Pemeriksa token Bearer (401 jika tidak valid)
+│   │   │   ├── public.decorator.ts     # @Public() untuk endpoint tanpa login
+│   │   │   ├── user-aktif.decorator.ts # @UserAktif() untuk mengambil isi token
+│   │   │   └── rate-limit.config.ts    # Batas percobaan login dan register
 │   │   ├── generated/prisma/     # Prisma Client hasil generate (tidak di-commit)
 │   │   ├── kosakata/
 │   │   │   ├── data/             # Data awal kosakata (dipakai oleh seed)
@@ -390,9 +562,10 @@ YukiKotoba_JapaneseStudy_103122430009/
 │   │   │   ├── prisma.module.ts  # Module global penyedia PrismaService
 │   │   │   └── prisma.service.ts # Koneksi Prisma Client ke PostgreSQL
 │   │   ├── app.module.ts         # Module akar
-│   │   └── main.ts               # Titik masuk: .env, port, CORS, ValidationPipe
+│   │   ├── app.setup.ts          # helmet, CORS, ValidationPipe (dipakai main.ts dan e2e test)
+│   │   └── main.ts               # Titik masuk: .env, port, setupAplikasi()
 │   ├── test/                     # E2E test
-│   ├── .env.example              # Contoh konfigurasi (tanpa password)
+│   ├── .env.example              # Contoh konfigurasi (tanpa password dan JWT_SECRET asli)
 │   ├── prisma7.config.ts         # Konfigurasi Prisma (lokasi schema, migrasi, seed)
 │   └── package.json
 ├── docs/
@@ -400,15 +573,17 @@ YukiKotoba_JapaneseStudy_103122430009/
 │   ├── images/                   # Gambar untuk README
 │   └── screenshots/
 │       ├── tugas-09/             # Screenshot Tugas 9 (NestJS + MVC)
-│       └── tugas-10/             # Screenshot Tugas 10 (PostgreSQL + Prisma)
+│       ├── tugas-10/             # Screenshot Tugas 10 (PostgreSQL + Prisma)
+│       └── tugas-11/             # Screenshot Tugas 11 (JWT Auth + Keamanan Dasar)
 └── frontend/                     # Aplikasi React + Vite
     ├── public/                   # Aset publik (favicon, gambar banner)
     ├── src/
-    │   ├── components/           # Komponen antarmuka (form, daftar, dan statistik kosakata, dll.)
+    │   ├── components/           # Komponen antarmuka (Header, form, daftar, dan statistik kosakata, dll.)
+    │   ├── context/              # AuthContext dan AuthProvider (status login)
     │   ├── data/                 # Data materi Hiragana, Katakana, Kanji, kuis, lencana
-    │   ├── hooks/                # useKosakata (data kosakata), useStatistik (progres belajar)
-    │   ├── pages/                # Halaman materi dan latihan
-    │   ├── services/             # kosakataApi: pemanggilan REST API ke backend
+    │   ├── hooks/                # useAuth (status login), useKosakata, useStatistik
+    │   ├── pages/                # Halaman materi, latihan, dan Masuk/Daftar
+    │   ├── services/             # apiClient (header Authorization), authApi, authStorage, kosakataApi
     │   ├── utils/                # Utilitas, termasuk pelafalan
     │   └── App.jsx               # Navigasi dan tema aplikasi
     ├── .env.example
@@ -423,8 +598,11 @@ Screenshot setiap tahapan pengerjaan tersimpan di folder [`docs/screenshots/`](d
 |---|---|---|
 | Tugas 9 | [`docs/screenshots/tugas-09/`](docs/screenshots/tugas-09/) | NestJS, MVC, validasi, penanganan error, REST Client, integrasi frontend (33 screenshot) |
 | Tugas 10 | [`docs/screenshots/tugas-10/`](docs/screenshots/tugas-10/) | PostgreSQL, Prisma, migrasi, PrismaService, CRUD, data permanen, statistik, tampilan desktop dan mobile (30 screenshot) |
+| Tugas 11 | [`docs/screenshots/tugas-11/`](docs/screenshots/tugas-11/) | Respons 401 tanpa token, security header helmet, rate limiting 429, respons login berisi `accessToken`, header `Authorization: Bearer`, tabel `users` dengan password ter-hash, halaman Masuk (8 screenshot) |
 
 Judul dan urutan setiap screenshot tercantum di [`docs/daftar-screenshot.md`](docs/daftar-screenshot.md).
+
+Versi akhir setiap tugas juga ditandai dengan **git tag** (misalnya `tugas-10`), sehingga kondisi kode pada tugas sebelumnya tetap bisa dilihat di tab **Tags** GitHub.
 
 ---
 
