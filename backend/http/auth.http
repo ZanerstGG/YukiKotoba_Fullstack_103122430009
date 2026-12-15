@@ -40,7 +40,7 @@ Content-Type: application/json
   "password": "rahasia123"
 }
 
-### 5. Login dengan password salah (401 Unauthorized)
+### 5. Login dengan password salah
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
@@ -48,3 +48,28 @@ Content-Type: application/json
   "email": "izzan@yukikotoba.test",
   "password": "password-salah"
 }
+
+### 6. Endpoint privat TANPA token
+GET {{baseUrl}}/auth/profil
+
+### 7. Endpoint privat dengan token PALSU
+GET {{baseUrl}}/auth/profil
+Authorization: Bearer token.palsu.sekali
+
+### 8. Endpoint privat dengan token dari login
+GET {{baseUrl}}/auth/profil
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 9. Tambah kosakata TANPA token
+POST {{baseUrl}}/kosakata
+Content-Type: application/json
+
+{
+  "nihongo": "いぬ",
+  "romaji": "inu",
+  "arti": "Anjing",
+  "category": "Hewan"
+}
+
+### 10. Melihat daftar kosakata tetap bisa TANPA token
+GET {{baseUrl}}/kosakata

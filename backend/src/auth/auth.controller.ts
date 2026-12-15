@@ -1,14 +1,28 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
-import { LoginResponse, UserPublik } from './entities/user-publik.entity.js';
+import {
+  type JwtPayload,
+  LoginResponse,
+  UserPublik,
+} from './entities/user-publik.entity.js';
+import { Public } from './public.decorator.js';
+import { UserAktif } from './user-aktif.decorator.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   // POST /auth/register -> 201 Created + data user (tanpa password)
+  @Public()
   @Post('register')
   register(@Body() registerDto: RegisterDto): Promise<UserPublik> {
     return this.authService.register(registerDto);
@@ -16,9 +30,17 @@ export class AuthController {
 
   // POST /auth/login -> 200 OK + accessToken
   // (bawaan POST di NestJS adalah 201, padahal login tidak membuat data baru)
+  @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   login(@Body() loginDto: LoginDto): Promise<LoginResponse> {
     return this.authService.login(loginDto);
+  }
+
+  // GET /auth/profil -> PRIVAT (tanpa @Public), wajib token
+  // Dipakai frontend untuk mengecek token masih berlaku dan mengambil data user yang login
+  @Get('profil')
+  profil(@UserAktif() user: JwtPayload): Promise<UserPublik> {
+    return this.authService.profil(user.sub);
   }
 }

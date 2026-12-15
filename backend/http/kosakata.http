@@ -1,8 +1,23 @@
 @baseUrl = http://localhost:3001
 
+# Sejak Tugas 11, POST / PATCH / DELETE wajib token.
+# Jalankan request "### 0" dulu (login), token-nya otomatis dipakai request lain.
+# Akun ini harus sudah dibuat lewat http/auth.http nomor 1.
+
+### 0
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "izzan@yukikotoba.test",
+  "password": "rahasia123"
+}
+
 ### 1
 # @name tambah
 POST {{baseUrl}}/kosakata
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 {
@@ -22,6 +37,7 @@ GET {{baseUrl}}/kosakata/{{tambah.response.body.$.id}}
 
 ### 4
 PATCH {{baseUrl}}/kosakata/{{tambah.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 {
@@ -31,6 +47,7 @@ Content-Type: application/json
 
 ### 5
 POST {{baseUrl}}/kosakata
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 {
@@ -42,12 +59,14 @@ Content-Type: application/json
 
 ### 6
 DELETE {{baseUrl}}/kosakata/{{tambah.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### 7
 GET {{baseUrl}}/kosakata/{{tambah.response.body.$.id}}
 
 ### 8
 POST {{baseUrl}}/kosakata
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 {

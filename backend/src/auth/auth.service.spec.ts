@@ -134,4 +134,24 @@ describe('AuthService', () => {
       ).rejects.toThrow('Email atau password salah');
     });
   });
+
+  describe('profil', () => {
+    it('mengembalikan data user tanpa passwordHash', async () => {
+      prismaTiruan.user.findUnique.mockResolvedValue(userPublik);
+
+      const hasil = await service.profil(userPublik.id);
+
+      const { select } = prismaTiruan.user.findUnique.mock.calls[0][0];
+      expect(select.passwordHash).toBeUndefined();
+      expect(hasil.email).toBe(userPublik.email);
+    });
+
+    it('melempar 401 jika akun sudah tidak ada', async () => {
+      prismaTiruan.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.profil(userPublik.id)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+  });
 });

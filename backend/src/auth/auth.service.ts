@@ -98,4 +98,16 @@ export class AuthService {
       },
     };
   }
+
+  async profil(userId: string): Promise<UserPublik> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: kolomPublik,
+    });
+    // Token masih valid tapi akunnya sudah tidak ada di database
+    if (!user) {
+      throw new UnauthorizedException('Akun tidak ditemukan');
+    }
+    return user;
+  }
 }

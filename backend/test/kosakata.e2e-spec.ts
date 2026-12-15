@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
@@ -16,6 +17,8 @@ const kosakataBaru = {
 describe('Kosakata (e2e): penanganan error', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  // Header Authorization untuk endpoint privat (POST, PATCH, DELETE)
+  let authHeader: string;
 
   const hapusDataUji = () =>
     prisma.kosakata.deleteMany({ where: { nihongo: kosakataBaru.nihongo } });
@@ -37,6 +40,14 @@ describe('Kosakata (e2e): penanganan error', () => {
 
     prisma = app.get(PrismaService);
     await hapusDataUji();
+
+    // Token uji dibuat langsung dengan JwtService (secret yang sama dengan aplikasi)
+    const token = await app.get(JwtService).signAsync({
+      sub: '3f2b8c1e-9999-4999-8999-999999999999',
+      email: 'uji-e2e@yukikotoba.test',
+      nama: 'Akun Uji E2E',
+    });
+    authHeader = `Bearer ${token}`;
   });
 
   afterEach(async () => {
@@ -55,11 +66,13 @@ describe('Kosakata (e2e): penanganan error', () => {
   it('409 Conflict: tulisan Jepang yang sama sudah ada', async () => {
     await request(app.getHttpServer())
       .post('/kosakata')
+      .set('Authorization', authHeader)
       .send(kosakataBaru)
       .expect(201);
 
     const res = await request(app.getHttpServer())
       .post('/kosakata')
+      .set('Authorization', authHeader)
       .send(kosakataBaru)
       .expect(409);
 
@@ -69,12 +82,16 @@ describe('Kosakata (e2e): penanganan error', () => {
   it('400 Bad Request: data tidak lolos validasi DTO', async () => {
     await request(app.getHttpServer())
       .post('/kosakata')
+      .set('Authorization', authHeader)
       .send({ ...kosakataBaru, level: 'N6' })
       .expect(400);
   });
 
   it('400 Bad Request: format id bukan UUID', async () => {
-    await request(app.getHttpServer()).delete('/kosakata/abc').expect(400);
+    await request(app.getHttpServer())
+      .delete('/kosakata/abc')
+      .set('Authorization', authHeader)
+      .expect(400);
   });
 
   it('200 OK: statistik menghitung kosakata yang baru ditambah', async () => {
@@ -84,6 +101,7 @@ describe('Kosakata (e2e): penanganan error', () => {
 
     await request(app.getHttpServer())
       .post('/kosakata')
+      .set('Authorization', authHeader)
       .send({ ...kosakataBaru, sudahHafal: true })
       .expect(201);
 
