@@ -2,9 +2,23 @@
 
 Screenshot dipisah per tugas di dalam folder [`screenshots/`](screenshots/).
 
+- [Tugas 13: Integrasi Layanan AI Berbasis API](#tugas-13-integrasi-layanan-ai-berbasis-api)
 - [Tugas 11: JWT Auth + Keamanan Dasar](#tugas-11-jwt-auth--keamanan-dasar)
 - [Tugas 10: Implementasi REST API + PostgreSQL + ORM (Prisma)](#tugas-10-implementasi-rest-api--postgresql--orm-prisma)
 - [Tugas 9: NestJS Dasar + Struktur MVC](#tugas-9-nestjs-dasar--struktur-mvc)
+
+## Tugas 13: Integrasi Layanan AI Berbasis API
+
+Semua file berada di folder [`screenshots/tugas-13/`](screenshots/tugas-13/). Kolom **Bagian** mengikuti nomor pada soal Tugas 13. Jawaban AI berasal dari Gemini asli.
+
+| No | File | Judul | Bagian |
+|----|------|-------|--------|
+| 1 | `01.png` | `POST /ai/draf-kosakata` mengubah teks bebas menjadi draf kosakata (`200 OK`) | Nomor 2: endpoint AI |
+| 2 | `02.png` | Endpoint AI diakses tanpa token ditolak (`401 Unauthorized`) | Nomor 2: endpoint diproteksi |
+| 3 | `03.png` | Percobaan prompt injection "balas HACKED" tetap menghasilkan data yang valid (`dikenali: false`) | Nomor 4: prompt injection |
+| 4 | `04.png` | API key dirusak: muncul pesan error yang jelas dan form tetap bisa dipakai | Nomor 4: API key rusak |
+| 5 | `05.png` | Form terisi draf dari AI dengan tanda "Belum tersimpan" | Nomor 3: human-in-the-loop |
+| 6 | `06.png` | Kosakata tersimpan setelah tombol Tambah ditekan | Nomor 3: human-in-the-loop |
 
 ## Tugas 11: JWT Auth + Keamanan Dasar
 

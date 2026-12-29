@@ -13,6 +13,7 @@
   <a href="#tampilan">Tampilan</a> ·
   <a href="#arsitektur">Arsitektur</a> ·
   <a href="#autentikasi-jwt--keamanan-dasar">Auth &amp; Keamanan</a> ·
+  <a href="#fitur-ai-isi-otomatis-kosakata">Fitur AI</a> ·
   <a href="#dokumentasi-api">API</a> ·
   <a href="#menjalankan-proyek">Menjalankan proyek</a> ·
   <a href="#pengujian">Pengujian</a>
@@ -29,7 +30,7 @@ Proyek ini terdiri dari tiga bagian:
 | Informasi | Keterangan |
 |---|---|
 | Mata kuliah | Perancangan dan Pemrograman Web |
-| Tugas | Bab 9: NestJS Dasar + Struktur MVC<br>Bab 10: Implementasi REST API + PostgreSQL + ORM (Prisma)<br>Bab 11: JWT Auth + Keamanan Dasar |
+| Tugas | Bab 9: NestJS Dasar + Struktur MVC<br>Bab 10: Implementasi REST API + PostgreSQL + ORM (Prisma)<br>Bab 11: JWT Auth + Keamanan Dasar<br>Pekan 13: Integrasi Layanan AI Berbasis API |
 | NIM | 103122430009 |
 
 ## Fitur Utama
@@ -40,6 +41,7 @@ Proyek ini terdiri dari tiga bagian:
 - **Daftar dan masuk (login)** dengan akun sendiri. Password disimpan dalam bentuk **hash bcrypt**, dan setelah login pengguna mendapat **token JWT**.
 - **Kelola kosakata lewat backend**: menambah kosakata baru, menandai kosakata yang sudah dihafal, dan menghapus kosakata. Semua perubahan **tersimpan permanen di PostgreSQL**. Melihat kosakata bisa dilakukan siapa saja, sedangkan mengubahnya **wajib login**.
 - **Keamanan dasar**: endpoint privat dijaga Guard JWT (tanpa token → `401`), security header dari **helmet**, dan **rate limiting** login (percobaan ke-6 dalam 1 menit → `429`).
+- **Isi dengan AI**: pengguna mengetik bebas, misalnya "taberu artinya makan", lalu Gemini menyiapkan **draf** isi form. Data baru tersimpan setelah pengguna memeriksanya dan menekan **Tambah**.
 - **Progres Belajar**: kartu yang menampilkan persentase hafalan, jumlah kosakata per level JLPT, dan progres per kategori. Datanya diambil dari endpoint statistik dan ikut ter-update setiap kali data kosakata berubah.
 - **Pesan error yang jelas** saat data tidak valid, kosakata duplikat, atau server tidak dapat dihubungi.
 - **Latihan kuis dan lencana** untuk menjaga motivasi belajar.
@@ -60,6 +62,10 @@ Proyek ini terdiri dari tiga bagian:
 **Halaman Masuk / Daftar** (Tugas 11): pengguna masuk dengan email dan password untuk mendapatkan token JWT.
 
 ![Halaman Masuk YukiKotoba pada mode gelap](docs/screenshots/tugas-11/07.png)
+
+**Isi dengan AI** (Tugas 13): form terisi draf dari AI, garis putus-putus menandakan data belum tersimpan.
+
+![Form Tambah Kosakata terisi draf dari AI](docs/screenshots/tugas-13/05.png)
 
 Screenshot lainnya ada di [`docs/screenshots/`](docs/screenshots/) (lihat [Dokumentasi Pengerjaan](#dokumentasi-pengerjaan)).
 
@@ -220,6 +226,7 @@ Bagian ini ditambahkan pada **Tugas 11**. Ringkasnya: pengguna mendaftar dan mas
 | `GET /`, `GET /kosakata`, `GET /kosakata/:id`, `GET /kosakata/statistik` | 🌐 Publik | Siapa saja boleh melihat dan belajar |
 | `POST /kosakata`, `PATCH /kosakata/:id`, `DELETE /kosakata/:id` | 🔒 Privat | Mengubah data wajib login |
 | `GET /auth/profil` | 🔒 Privat | Data akun yang sedang login |
+| `POST /ai/draf-kosakata` | 🔒 Privat | Memakai kuota API key Gemini |
 
 ### Fitur Keamanan
 
@@ -241,6 +248,21 @@ Bagian ini ditambahkan pada **Tugas 11**. Ringkasnya: pengguna mendaftar dan mas
 | **XSS** | React otomatis **meng-escape** teks yang ditampilkan (tidak ada `dangerouslySetInnerHTML`), jadi teks seperti `<script>` di kosakata hanya muncul sebagai tulisan. Backend juga memasang **Content-Security-Policy** melalui helmet. Ini penting karena token disimpan di `localStorage` |
 | **CSRF** | Token dikirim lewat **header `Authorization`**, bukan cookie, sehingga browser tidak melampirkannya otomatis ke request dari situs lain. CORS juga hanya mengizinkan origin frontend (`FRONTEND_URL`) |
 
+## Fitur AI: Isi Otomatis Kosakata
+
+Bagian ini ditambahkan pada **Tugas 13**. AI mengubah teks bebas menjadi data terstruktur untuk mengisi form Tambah Kosakata. Rancangan lengkapnya (trust boundary, penyimpanan API key, aturan `normalize()`) ada di [`docs/desain-fitur-ai.md`](docs/desain-fitur-ai.md).
+
+![Diagram arsitektur fitur AI](docs/images/arsitektur-ai.png)
+
+| Pengaman | Cara kerja | Lokasi kode |
+|---|---|---|
+| **API key di backend** | `GEMINI_API_KEY` hanya ada di `backend/.env` dan disamarkan jika muncul di log | `backend/src/ai/ai.service.ts` |
+| **Wajib login dan dibatasi** | `JwtAuthGuard` global, maksimal 10 permintaan per menit per IP | `backend/src/ai/ai.controller.ts` |
+| **Validasi input** | Teks 2 sampai 300 karakter sebelum dikirim ke model | `backend/src/ai/dto/draf-kosakata.dto.ts` |
+| **Normalisasi output** | Setiap field diperiksa ulang. Tanpa huruf Jepang, hasilnya draf kosong dengan `dikenali: false` | `backend/src/ai/normalize.ts` |
+| **Human-in-the-loop** | Hasil AI hanya mengisi form. `AiService` tidak memakai `PrismaService`, jadi tidak bisa menyimpan data | `frontend/src/components/KosakataForm.jsx` |
+| **Model cadangan** | `gemini-3.5-flash-lite` dipakai lebih dulu. Kalau gagal, pindah ke `gemini-4-hydrogen` (batas waktu 15 detik per model) | `backend/src/ai/ai.service.ts` |
+
 ## Dokumentasi API
 
 Base URL: `http://localhost:3001`. Endpoint bertanda 🔒 wajib menyertakan header `Authorization: Bearer <accessToken>`.
@@ -256,6 +278,7 @@ Base URL: `http://localhost:3001`. Endpoint bertanda 🔒 wajib menyertakan head
 | `POST` 🔒 | `/kosakata` | Menambah kosakata baru | `201 Created` |
 | `PATCH` 🔒 | `/kosakata/:id` | Mengubah sebagian data kosakata | `200 OK` |
 | `DELETE` 🔒 | `/kosakata/:id` | Menghapus kosakata | `200 OK` |
+| `POST` 🔒 | `/ai/draf-kosakata` | Mengubah teks bebas menjadi draf kosakata, tidak menyimpan data (dibatasi 10x per menit) | `200 OK` |
 
 Contoh body untuk `POST /auth/register` (untuk `POST /auth/login` cukup `email` dan `password`):
 
@@ -339,6 +362,26 @@ Contoh respons:
 
 Endpoint ini dipakai oleh kartu **Progres Belajar** di halaman Kosakata (`frontend/src/components/StatistikKosakata.jsx`).
 
+Contoh body dan respons `POST /ai/draf-kosakata` (🔒 wajib token):
+
+```json
+{ "teks": "taberu artinya makan, kata kerja sehari-hari" }
+```
+
+```json
+{
+  "dikenali": true,
+  "draf": {
+    "nihongo": "食べる",
+    "romaji": "taberu",
+    "arti": "makan",
+    "category": "Makanan & Minuman (食べ物と飲み物)",
+    "tag": "Kata kerja",
+    "level": "N5"
+  }
+}
+```
+
 ### Validasi Data
 
 Validasi menggunakan `class-validator` pada DTO dan `ValidationPipe` yang aktif secara global.
@@ -352,6 +395,7 @@ Validasi menggunakan `class-validator` pada DTO dan `ValidationPipe` yang aktif 
 | `nama` (register) | Wajib, teks, maksimal 60 karakter |
 | `email` (register & login) | Wajib, format email (`@IsEmail`). Spasi dibuang dan diubah ke huruf kecil sebelum diproses |
 | `password` | Register: 8–72 karakter (bcrypt hanya membaca 72 byte pertama). Login: wajib diisi |
+| `teks` (AI) | Wajib, 2 sampai 300 karakter |
 
 Field di luar daftar di atas (misalnya `id` atau `createdAt`) akan ditolak, sehingga client tidak dapat mengubah data yang dikelola server. Batas panjang teks di DTO sama dengan ukuran `VARCHAR` di database.
 
@@ -366,7 +410,8 @@ Field di luar daftar di atas (misalnya `id` atau `createdAt`) akan ditolak, sehi
 | `401 Unauthorized` | `JwtAuthGuard` | Endpoint privat diakses tanpa token, dengan token palsu, atau dengan token kedaluwarsa |
 | `401 Unauthorized` | `UnauthorizedException` (AuthService) | Email atau password salah saat login |
 | `409 Conflict` | `ConflictException` (dari error Prisma `P2002`) | Email sudah terdaftar saat register |
-| `429 Too Many Requests` | `ThrottlerGuard` | Lebih dari 5 percobaan login dalam 1 menit dari IP yang sama |
+| `429 Too Many Requests` | `ThrottlerGuard` | Lebih dari 5 percobaan login, atau lebih dari 10 permintaan AI, dalam 1 menit dari IP yang sama |
+| `503 Service Unavailable` | `ServiceUnavailableException` (AiService) | API key Gemini kosong atau ditolak, kuota habis, atau Gemini sedang bermasalah. Form tetap bisa diisi manual |
 
 Contoh respons error:
 
@@ -395,6 +440,7 @@ Contoh respons saat endpoint privat diakses tanpa token:
 | Frontend | [React](https://react.dev/) 19, [Vite](https://vite.dev/) 8, [Bootstrap](https://getbootstrap.com/) 5 dan Bootstrap Icons, Web Speech API |
 | Backend | [NestJS](https://nestjs.com/) 12, TypeScript, class-validator, class-transformer |
 | Autentikasi & keamanan | `@nestjs/jwt` (JWT), `bcrypt` (hash password), `helmet` (security header), `@nestjs/throttler` (rate limiting) |
+| AI | [Google Gemini](https://ai.google.dev/) lewat `@google/genai` |
 | Database | [PostgreSQL](https://www.postgresql.org/) 19, [Prisma ORM](https://www.prisma.io/) 7 dengan adapter `@prisma/adapter-pg` |
 | Pengujian | [Vitest](https://vitest.dev/), Supertest, React Testing Library, jsdom, ekstensi REST Client |
 | Kualitas kode | ESLint (frontend), Oxlint (backend) |
@@ -421,7 +467,10 @@ Contoh respons saat endpoint privat diakses tanpa token:
    DATABASE_URL="postgresql://postgres:PASSWORD_KAMU@localhost:5432/yukikotoba_db?schema=public"
    JWT_SECRET="teks_acak_yang_panjang"
    JWT_EXPIRES_IN="1h"
+   GEMINI_API_KEY="api_key_dari_google_ai_studio"
    ```
+
+   API key Gemini dibuat di [Google AI Studio](https://aistudio.google.com/apikey). Tanpa API key, aplikasi tetap berjalan dan hanya fitur AI yang tidak aktif.
 
    Isi `JWT_SECRET` dengan teks acak. Cara membuatnya:
 
@@ -438,7 +487,7 @@ Contoh respons saat endpoint privat diakses tanpa token:
    npx prisma db seed        # mengisi 30 kosakata awal
    ```
 
-> File `.env` dan folder `src/generated/prisma` tidak di-commit. `.env` berisi password database dan `JWT_SECRET`, sedangkan Prisma Client dapat dibuat ulang kapan saja dengan `npx prisma generate`.
+> File `.env` dan folder `src/generated/prisma` tidak di-commit. `.env` berisi password database, `JWT_SECRET`, dan API key Gemini, sedangkan Prisma Client dapat dibuat ulang kapan saja dengan `npx prisma generate`.
 
 ### 2. Jalankan backend
 
@@ -472,6 +521,8 @@ Buka `http://localhost:5173` di browser. Klik **Masuk** di pojok kanan atas, lal
 | `FRONTEND_URL` | backend (`.env`) | `http://localhost:5173` | Alamat frontend yang diizinkan oleh CORS |
 | `JWT_SECRET` | backend (`.env`) | — (**wajib**) | Kunci rahasia untuk menandatangani token JWT. Server tidak mau berjalan jika kosong |
 | `JWT_EXPIRES_IN` | backend (`.env`) | `1h` | Masa berlaku token (contoh: `15m`, `1h`, `1d`) |
+| `GEMINI_API_KEY` | backend (`.env`) | — | API key Gemini untuk fitur Isi dengan AI |
+| `GEMINI_MODEL` | backend (`.env`) | `gemini-3.5-flash-lite` | Model Gemini yang dipakai lebih dulu |
 | `VITE_API_URL` | frontend (`.env`) | `http://localhost:3001` | Alamat backend yang dipanggil frontend (lihat `frontend/.env.example`) |
 
 ### Perintah Prisma yang Sering Dipakai
@@ -491,20 +542,22 @@ Buka `http://localhost:5173` di browser. Klik **Masuk** di pojok kanan atas, lal
 ```bash
 cd backend
 npm run lint        # memeriksa kualitas kode
-npm test            # unit test Service, Controller, DTO, dan Guard (41 test)
-npm run test:e2e    # e2e test dengan database PostgreSQL (17 test)
+npm test            # unit test Service, Controller, DTO, Guard, dan AI (72 test)
+npm run test:e2e    # e2e test dengan database PostgreSQL (23 test)
 ```
 
 - **Unit test** memakai `PrismaService` tiruan (*mock*), sehingga tidak membutuhkan database. Yang diuji adalah apakah Service memanggil Prisma dengan benar, mengubah error `P2002` menjadi `409`, dan menghitung statistik dengan tepat.
 - **E2E test** menjalankan aplikasi lengkap dan **membutuhkan PostgreSQL yang aktif** serta `.env` yang sudah diisi (termasuk `JWT_SECRET`). Test memakai kata khusus `てすと` dan akun khusus `uji-e2e@yukikotoba.test` yang dihapus lagi sebelum dan sesudah setiap test, sehingga data asli tidak terganggu. Aplikasi di e2e test memakai `setupAplikasi()` yang sama dengan `main.ts`, sehingga helmet ikut teruji.
 - Pengujian Tugas 11 mencakup: password tersimpan sebagai hash bcrypt, login menghasilkan JWT yang valid, Guard menolak request tanpa token, token palsu, dan token kedaluwarsa (`401`), security header helmet terpasang, serta login ke-6 dalam 1 menit ditolak (`429`).
+- Pengujian Tugas 13 mencakup: `normalize()` untuk balasan yang tidak valid (termasuk "HACKED"), pesan error saat API key ditolak atau kuota habis, perpindahan ke model cadangan, serta draf yang tidak tersimpan ke database. SDK Gemini diganti tiruan, jadi test tidak memakai kuota.
 
 ### Pengujian Manual dengan REST Client
 
-Ada dua file request di folder `backend/http/`:
+Ada tiga file request di folder `backend/http/`:
 
 - [`auth.http`](backend/http/auth.http): 12 request untuk register, login, akses endpoint privat dengan dan tanpa token, cek security header, dan uji rate limiting (`429`).
 - [`kosakata.http`](backend/http/kosakata.http): request untuk semua endpoint kosakata, termasuk skenario error dan endpoint statistik. Request `### 0` (login) dijalankan lebih dulu, lalu token-nya otomatis dipakai oleh request POST, PATCH, dan DELETE.
+- [`ai.http`](backend/http/ai.http): request untuk fitur AI, termasuk percobaan prompt injection.
 
 Cara menggunakannya:
 
@@ -518,12 +571,12 @@ Untuk membuktikan data tersimpan permanen: jalankan request POST dan PATCH, rest
 
 ```bash
 cd frontend
-npm test            # unit test service dan komponen (15 test)
+npm test            # unit test service dan komponen (20 test)
 npm run lint        # memeriksa kualitas kode
 npm run build       # membuat build produksi
 ```
 
-Unit test frontend menguji `apiClient` (header `Authorization` hanya dikirim jika sudah login, sesi dihapus saat `401`), `authApi` (token disimpan saat login berhasil), `AuthProvider` (cek token ke `/auth/profil`, keluar otomatis saat sesi berakhir), dan halaman Masuk (login, login gagal, daftar lalu masuk otomatis). Request ke backend diganti dengan `fetch` tiruan, jadi tidak membutuhkan backend.
+Unit test frontend menguji `apiClient` (header `Authorization` hanya dikirim jika sudah login, sesi dihapus saat `401`), `authApi` (token disimpan saat login berhasil), `AuthProvider` (cek token ke `/auth/profil`, keluar otomatis saat sesi berakhir), halaman Masuk (login, login gagal, daftar lalu masuk otomatis), dan form kosakata (draf AI tidak tersimpan sebelum tombol Tambah ditekan). Request ke backend diganti dengan `fetch` tiruan, jadi tidak membutuhkan backend.
 
 ## Struktur Proyek
 
@@ -532,6 +585,7 @@ YukiKotoba_JapaneseStudy_103122430009/
 ├── README.md
 ├── backend/                      # REST API NestJS
 │   ├── http/
+│   │   ├── ai.http               # Pengujian fitur AI
 │   │   ├── auth.http             # Pengujian register, login, token, helmet, rate limit
 │   │   └── kosakata.http         # Pengujian endpoint kosakata dengan REST Client
 │   ├── prisma/
@@ -539,6 +593,13 @@ YukiKotoba_JapaneseStudy_103122430009/
 │   │   ├── schema.prisma         # Model Kosakata, User, dan enum JlptLevel
 │   │   └── seed.ts               # Pengisian 30 kosakata awal
 │   ├── src/
+│   │   ├── ai/                   # Fitur AI (Tugas 13)
+│   │   │   ├── dto/              # DrafKosakataDto
+│   │   │   ├── entities/         # DrafKosakata, HasilDraf, daftar kategori
+│   │   │   ├── ai.controller.ts  # /ai/draf-kosakata
+│   │   │   ├── ai.module.ts
+│   │   │   ├── ai.service.ts     # Memanggil Gemini dan menangani kegagalan
+│   │   │   └── normalize.ts      # Memeriksa ulang setiap field jawaban AI
 │   │   ├── auth/                 # JWT Auth (Tugas 11)
 │   │   │   ├── dto/              # RegisterDto, LoginDto
 │   │   │   ├── entities/         # UserPublik, JwtPayload, LoginResponse
@@ -569,12 +630,14 @@ YukiKotoba_JapaneseStudy_103122430009/
 │   ├── prisma7.config.ts         # Konfigurasi Prisma (lokasi schema, migrasi, seed)
 │   └── package.json
 ├── docs/
+│   ├── desain-fitur-ai.md        # Rancangan fitur AI (Tugas 13)
 │   ├── daftar-screenshot.md      # Daftar dan judul screenshot pengerjaan tugas
 │   ├── images/                   # Gambar untuk README
 │   └── screenshots/
 │       ├── tugas-09/             # Screenshot Tugas 9 (NestJS + MVC)
 │       ├── tugas-10/             # Screenshot Tugas 10 (PostgreSQL + Prisma)
-│       └── tugas-11/             # Screenshot Tugas 11 (JWT Auth + Keamanan Dasar)
+│       ├── tugas-11/             # Screenshot Tugas 11 (JWT Auth + Keamanan Dasar)
+│       └── tugas-13/             # Screenshot Tugas 13 (Integrasi AI)
 └── frontend/                     # Aplikasi React + Vite
     ├── public/                   # Aset publik (favicon, gambar banner)
     ├── src/
@@ -583,7 +646,7 @@ YukiKotoba_JapaneseStudy_103122430009/
     │   ├── data/                 # Data materi Hiragana, Katakana, Kanji, kuis, lencana
     │   ├── hooks/                # useAuth (status login), useKosakata, useStatistik
     │   ├── pages/                # Halaman materi, latihan, dan Masuk/Daftar
-    │   ├── services/             # apiClient (header Authorization), authApi, authStorage, kosakataApi
+    │   ├── services/             # apiClient (header Authorization), authApi, authStorage, kosakataApi, aiApi
     │   ├── utils/                # Utilitas, termasuk pelafalan
     │   └── App.jsx               # Navigasi dan tema aplikasi
     ├── .env.example
@@ -599,6 +662,7 @@ Screenshot setiap tahapan pengerjaan tersimpan di folder [`docs/screenshots/`](d
 | Tugas 9 | [`docs/screenshots/tugas-09/`](docs/screenshots/tugas-09/) | NestJS, MVC, validasi, penanganan error, REST Client, integrasi frontend (33 screenshot) |
 | Tugas 10 | [`docs/screenshots/tugas-10/`](docs/screenshots/tugas-10/) | PostgreSQL, Prisma, migrasi, PrismaService, CRUD, data permanen, statistik, tampilan desktop dan mobile (30 screenshot) |
 | Tugas 11 | [`docs/screenshots/tugas-11/`](docs/screenshots/tugas-11/) | Respons 401 tanpa token, security header helmet, rate limiting 429, respons login berisi `accessToken`, header `Authorization: Bearer`, tabel `users` dengan password ter-hash, halaman Masuk (8 screenshot) |
+| Tugas 13 | [`docs/screenshots/tugas-13/`](docs/screenshots/tugas-13/) | Draf dari AI, respons 401, percobaan prompt injection, API key dirusak, draf di form, data tersimpan (6 screenshot) |
 
 Judul dan urutan setiap screenshot tercantum di [`docs/daftar-screenshot.md`](docs/daftar-screenshot.md).
 
