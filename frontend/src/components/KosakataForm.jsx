@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import IsiDenganAi from './IsiDenganAi';
 
 const LEVEL_JLPT = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
@@ -15,6 +16,23 @@ export default function KosakataForm({ onAddKosakata }) {
   const [form, setForm] = useState(initialForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  // Isi form sebelum ditimpa draf AI. Tidak null berarti form sedang berisi draf.
+  const [formSebelumDraf, setFormSebelumDraf] = useState(null);
+  const isDraf = formSebelumDraf !== null;
+
+  // Human-in-the-loop: draf dari AI hanya mengisi form.
+  // Data baru tersimpan setelah pengguna menekan tombol "Tambah" (handleSubmit).
+  const terapkanDraf = (draf) => {
+    setFormSebelumDraf((sebelumnya) => sebelumnya ?? form);
+    setForm({ ...draf, tag: draf.tag ?? '' });
+    setError(null);
+  };
+
+  const batalkanDraf = () => {
+    setForm(formSebelumDraf);
+    setFormSebelumDraf(null);
+    setError(null);
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -37,6 +55,7 @@ export default function KosakataForm({ onAddKosakata }) {
         level: form.level,
       });
       setForm(initialForm);
+      setFormSebelumDraf(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -51,13 +70,29 @@ export default function KosakataForm({ onAddKosakata }) {
         <p className="small text-body-secondary mb-3">
           Tambahkan kata atau ungkapan Jepang yang ingin Anda pelajari.
         </p>
+        <IsiDenganAi onDraf={terapkanDraf} />
+        {isDraf && (
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-3 small" role="status">
+            <span className="cap-draf">下書き Draf AI</span>
+            <span>
+              <strong>Belum tersimpan.</strong> Periksa isinya, lalu tekan Tambah.
+            </span>
+            <button
+              className="btn btn-link btn-sm p-0 ms-sm-auto"
+              onClick={batalkanDraf}
+              type="button"
+            >
+              Batalkan draf
+            </button>
+          </div>
+        )}
         {error && (
           <div className="alert alert-danger py-2 small d-flex align-items-center gap-2" role="alert">
             <i className="bi bi-exclamation-circle-fill" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
-        <form className="row g-3" onSubmit={handleSubmit}>
+        <form className={`row g-3 ${isDraf ? 'form-draf' : ''}`} onSubmit={handleSubmit}>
           <div className="col-md-6">
             <label className="form-label" htmlFor="nihongo">Tulisan Jepang</label>
             <input

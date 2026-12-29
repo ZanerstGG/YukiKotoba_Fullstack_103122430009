@@ -151,6 +151,42 @@ header.shadow-sm {
   background: var(--bs-secondary-bg);
 }
 
+/* Isi dengan AI: panel nila datar, terpisah dari form */
+.panel-ai {
+  background: rgba(var(--bs-link-color-rgb), .08);
+  border-radius: 1rem;
+}
+
+.panel-ai .bi-stars {
+  color: var(--bs-link-color);
+}
+
+.btn-ai {
+  --bs-btn-color: var(--bs-body-bg);
+  --bs-btn-bg: var(--bs-link-color);
+  --bs-btn-hover-color: var(--bs-body-bg);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-link-color) 85%, #000);
+  --bs-btn-active-color: var(--bs-body-bg);
+  --bs-btn-active-bg: color-mix(in srgb, var(--bs-link-color) 75%, #000);
+  --bs-btn-disabled-color: var(--bs-body-bg);
+  --bs-btn-disabled-bg: var(--bs-link-color);
+}
+
+/* Draf (下書き): garis putus-putus = belum tersimpan */
+.cap-draf {
+  border: 1.5px dashed var(--bs-link-color);
+  border-radius: .5rem;
+  color: var(--bs-link-color);
+  font-weight: 700;
+  padding: .1rem .6rem;
+}
+
+.form-draf .form-control,
+.form-draf .form-select {
+  border-color: var(--bs-link-color);
+  border-style: dashed;
+}
+
 /* Duolingo-style level path */
 .level-path-container {
   position: relative;
