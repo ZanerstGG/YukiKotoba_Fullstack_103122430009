@@ -2,10 +2,21 @@
 
 Screenshot dipisah per tugas di dalam folder [`screenshots/`](screenshots/).
 
+- [Tugas 14: Deployment Aplikasi Web Full-Stack](#tugas-14-deployment-aplikasi-web-full-stack)
 - [Tugas 13: Integrasi Layanan AI Berbasis API](#tugas-13-integrasi-layanan-ai-berbasis-api)
 - [Tugas 11: JWT Auth + Keamanan Dasar](#tugas-11-jwt-auth--keamanan-dasar)
 - [Tugas 10: Implementasi REST API + PostgreSQL + ORM (Prisma)](#tugas-10-implementasi-rest-api--postgresql--orm-prisma)
 - [Tugas 9: NestJS Dasar + Struktur MVC](#tugas-9-nestjs-dasar--struktur-mvc)
+
+## Tugas 14: Deployment Aplikasi Web Full-Stack
+
+Semua file berada di folder [`screenshots/tugas-14/`](screenshots/tugas-14/). Kolom **Bagian** mengikuti nomor pada soal Tugas 14.
+
+| No | File | Judul | Bagian |
+|----|------|-------|--------|
+| 1 | `01.png` | Fitur AI berjalan di domain publik, form terisi draf dari Gemini | Nomor 1: deploy proyek |
+| 2 | `02.png` | Tab Network: request ke backend berhasil tanpa CORS error | Nomor 4: CORS |
+| 3 | `03.png` | CORS error sebelum `FRONTEND_URL` dibetulkan | Nomor 5: kendala deploy |
 
 ## Tugas 13: Integrasi Layanan AI Berbasis API
 

@@ -16,10 +16,13 @@
   <a href="#fitur-ai-isi-otomatis-kosakata">Fitur AI</a> ·
   <a href="#dokumentasi-api">API</a> ·
   <a href="#menjalankan-proyek">Menjalankan proyek</a> ·
+  <a href="#deployment">Deployment</a> ·
   <a href="#pengujian">Pengujian</a>
 </p>
 
 YukiKotoba adalah aplikasi web **fullstack** untuk belajar bahasa Jepang bagi pemula. Pengguna dapat menjelajahi huruf Jepang, kanji dasar, latihan kuis, mengelola daftar kosakata pribadi, dan memantau progres hafalannya. Untuk mengubah data kosakata, pengguna harus **mendaftar dan masuk (login)** terlebih dahulu.
+
+**Web online:** https://yukikotoba103122430009.vercel.app
 
 Proyek ini terdiri dari tiga bagian:
 
@@ -30,7 +33,7 @@ Proyek ini terdiri dari tiga bagian:
 | Informasi | Keterangan |
 |---|---|
 | Mata kuliah | Perancangan dan Pemrograman Web |
-| Tugas | Bab 9: NestJS Dasar + Struktur MVC<br>Bab 10: Implementasi REST API + PostgreSQL + ORM (Prisma)<br>Bab 11: JWT Auth + Keamanan Dasar<br>Pekan 13: Integrasi Layanan AI Berbasis API |
+| Tugas | Bab 9: NestJS Dasar + Struktur MVC<br>Bab 10: Implementasi REST API + PostgreSQL + ORM (Prisma)<br>Bab 11: JWT Auth + Keamanan Dasar<br>Pekan 13: Integrasi Layanan AI Berbasis API<br>Pekan 14: Deployment Aplikasi Web Full-Stack |
 | NIM | 103122430009 |
 
 ## Fitur Utama
@@ -525,6 +528,30 @@ Buka `http://localhost:5173` di browser. Klik **Masuk** di pojok kanan atas, lal
 | `GEMINI_MODEL` | backend (`.env`) | `gemini-3.5-flash-lite` | Model Gemini yang dipakai lebih dulu |
 | `VITE_API_URL` | frontend (`.env`) | `http://localhost:3001` | Alamat backend yang dipanggil frontend (lihat `frontend/.env.example`) |
 
+## Deployment
+
+Bagian ini ditambahkan pada **Tugas 14**.
+
+| Bagian | Layanan | Alamat |
+|---|---|---|
+| Frontend | Vercel (Root Directory `frontend`) | https://yukikotoba103122430009.vercel.app |
+| Backend | Vercel (Root Directory `backend`) | https://yuki-kotoba-fullstack-103122430009.vercel.app/kosakata |
+| Database | Neon (PostgreSQL) | - |
+
+Setiap push ke branch `main` otomatis men-deploy ulang frontend dan backend. Migrasi database dijalankan saat build dengan `prisma migrate deploy` (lihat `backend/vercel.json`).
+
+| Variabel production | Lokasi | Keterangan |
+|---|---|---|
+| `DATABASE_URL` | backend | Alamat Neon dengan `-pooler`, dipakai aplikasi |
+| `DIRECT_URL` | backend | Alamat Neon tanpa `-pooler`, dipakai migrasi |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | backend | `JWT_SECRET` harus beda dari yang di laptop |
+| `GEMINI_API_KEY` | backend | API key fitur AI |
+| `FRONTEND_URL` | backend | Alamat frontend untuk CORS, harus sama persis |
+| `TRUST_PROXY_HOPS` | backend | `1`, supaya rate limit membaca IP pengunjung yang benar |
+| `VITE_API_URL` | frontend | Alamat backend, tanpa `/` di akhir |
+
+Di production, backend menolak menyala kalau `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, atau `GEMINI_API_KEY` kosong (`backend/src/config/env.ts`). Nilai yang diubah di Vercel baru berlaku setelah redeploy.
+
 ### Perintah Prisma yang Sering Dipakai
 
 | Perintah | Kegunaan |
@@ -542,7 +569,7 @@ Buka `http://localhost:5173` di browser. Klik **Masuk** di pojok kanan atas, lal
 ```bash
 cd backend
 npm run lint        # memeriksa kualitas kode
-npm test            # unit test Service, Controller, DTO, Guard, dan AI (72 test)
+npm test            # unit test Service, Controller, DTO, Guard, AI, konfigurasi, dan rate limit (85 test)
 npm run test:e2e    # e2e test dengan database PostgreSQL (23 test)
 ```
 
@@ -600,6 +627,8 @@ YukiKotoba_JapaneseStudy_103122430009/
 │   │   │   ├── ai.module.ts
 │   │   │   ├── ai.service.ts     # Memanggil Gemini dan menangani kegagalan
 │   │   │   └── normalize.ts      # Memeriksa ulang setiap field jawaban AI
+│   │   ├── common/               # RateLimitGuard dan @BatasPermintaan()
+│   │   ├── config/               # Pembacaan dan pengecekan environment variable
 │   │   ├── auth/                 # JWT Auth (Tugas 11)
 │   │   │   ├── dto/              # RegisterDto, LoginDto
 │   │   │   ├── entities/         # UserPublik, JwtPayload, LoginResponse
@@ -637,7 +666,8 @@ YukiKotoba_JapaneseStudy_103122430009/
 │       ├── tugas-09/             # Screenshot Tugas 9 (NestJS + MVC)
 │       ├── tugas-10/             # Screenshot Tugas 10 (PostgreSQL + Prisma)
 │       ├── tugas-11/             # Screenshot Tugas 11 (JWT Auth + Keamanan Dasar)
-│       └── tugas-13/             # Screenshot Tugas 13 (Integrasi AI)
+│       ├── tugas-13/             # Screenshot Tugas 13 (Integrasi AI)
+│       └── tugas-14/             # Screenshot Tugas 14 (Deployment)
 └── frontend/                     # Aplikasi React + Vite
     ├── public/                   # Aset publik (favicon, gambar banner)
     ├── src/
@@ -663,6 +693,7 @@ Screenshot setiap tahapan pengerjaan tersimpan di folder [`docs/screenshots/`](d
 | Tugas 10 | [`docs/screenshots/tugas-10/`](docs/screenshots/tugas-10/) | PostgreSQL, Prisma, migrasi, PrismaService, CRUD, data permanen, statistik, tampilan desktop dan mobile (30 screenshot) |
 | Tugas 11 | [`docs/screenshots/tugas-11/`](docs/screenshots/tugas-11/) | Respons 401 tanpa token, security header helmet, rate limiting 429, respons login berisi `accessToken`, header `Authorization: Bearer`, tabel `users` dengan password ter-hash, halaman Masuk (8 screenshot) |
 | Tugas 13 | [`docs/screenshots/tugas-13/`](docs/screenshots/tugas-13/) | Draf dari AI, respons 401, percobaan prompt injection, API key dirusak, draf di form, data tersimpan (6 screenshot) |
+| Tugas 14 | [`docs/screenshots/tugas-14/`](docs/screenshots/tugas-14/) | Fitur AI di domain publik, tab Network tanpa CORS error, CORS error sebelum diperbaiki (3 screenshot) |
 
 Judul dan urutan setiap screenshot tercantum di [`docs/daftar-screenshot.md`](docs/daftar-screenshot.md).
 
