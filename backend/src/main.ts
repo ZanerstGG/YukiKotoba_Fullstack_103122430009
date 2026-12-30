@@ -14,4 +14,7 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 3001);
 }
-await bootstrap();
+
+// Sengaja tanpa "await": Vercel menangkap panggilan listen() saat file ini dimuat.
+// Dengan "await bootstrap()", keduanya saling menunggu dan server tidak pernah menyala.
+void bootstrap();

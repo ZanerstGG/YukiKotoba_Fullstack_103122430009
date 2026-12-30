@@ -10,6 +10,8 @@ export class PrismaService
   constructor() {
     const adapter = new PrismaPg({
       connectionString: process.env.DATABASE_URL,
+      // Kalau database tidak bisa dihubungi, gagal dengan error jelas, bukan menunggu terus
+      connectionTimeoutMillis: 10_000,
     });
     super({ adapter });
   }
