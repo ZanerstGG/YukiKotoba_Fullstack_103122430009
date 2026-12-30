@@ -1,7 +1,6 @@
-import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { setupAplikasi } from './../src/app.setup.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
@@ -14,7 +13,7 @@ const akunUji = {
 };
 
 describe('Auth (e2e): register & login', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   let prisma: PrismaService;
 
   const hapusAkunUji = () =>

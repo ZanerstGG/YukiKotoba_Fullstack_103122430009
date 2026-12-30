@@ -1,12 +1,15 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { setupAplikasi } from './app.setup.js';
+import { cekEnvProduction } from './config/env.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  cekEnvProduction();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // helmet, CORS, dan ValidationPipe ada di app.setup.ts
+  // helmet, CORS, trust proxy, dan ValidationPipe ada di app.setup.ts
   setupAplikasi(app);
 
   await app.listen(process.env.PORT ?? 3001);

@@ -1,8 +1,7 @@
-import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { setupAplikasi } from './../src/app.setup.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
@@ -17,7 +16,7 @@ vi.mock('@google/genai', async (importOriginal) => ({
 }));
 
 describe('AI (e2e): POST /ai/draf-kosakata', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   let authHeader: string;
 
   const mintaDraf = (body: object) =>
