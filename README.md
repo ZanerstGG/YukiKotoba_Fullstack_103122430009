@@ -79,7 +79,7 @@ Screenshot lainnya ada di [`docs/screenshots/`](docs/screenshots/) (lihat [Dokum
 │  pages/Masuk.jsx      │ ────────────────► │  helmet (security header)│            │  yukikotoba_db   │
 │  pages/Kosakata.jsx   │ ◄──────────────── │  JwtAuthGuard (global)   │            │   ├─ kosakata    │
 │  context/AuthProvider │                   │   ├─ AuthController      │            │   └─ users       │
-│  hooks/useAuth        │                   │   │   (ThrottlerGuard)   │            │                  │
+│  hooks/useAuth        │                   │   │   (RateLimitGuard)   │            │                  │
 │  hooks/useKosakata    │                   │   │   AuthService        │            │                  │
 │  services/apiClient   │                   │   └─ KosakataController  │            │                  │
 │  services/authApi     │                   │       KosakataService    │            │                  │
@@ -410,7 +410,7 @@ Field di luar daftar di atas (misalnya `id` atau `createdAt`) akan ditolak, sehi
 | `401 Unauthorized` | `JwtAuthGuard` | Endpoint privat diakses tanpa token, dengan token palsu, atau dengan token kedaluwarsa |
 | `401 Unauthorized` | `UnauthorizedException` (AuthService) | Email atau password salah saat login |
 | `409 Conflict` | `ConflictException` (dari error Prisma `P2002`) | Email sudah terdaftar saat register |
-| `429 Too Many Requests` | `ThrottlerGuard` | Lebih dari 5 percobaan login, atau lebih dari 10 permintaan AI, dalam 1 menit dari IP yang sama |
+| `429 Too Many Requests` | `RateLimitGuard` | Lebih dari 5 percobaan login, atau lebih dari 10 permintaan AI, dalam 1 menit dari IP yang sama |
 | `503 Service Unavailable` | `ServiceUnavailableException` (AiService) | API key Gemini kosong atau ditolak, kuota habis, atau Gemini sedang bermasalah. Form tetap bisa diisi manual |
 
 Contoh respons error:
@@ -439,7 +439,7 @@ Contoh respons saat endpoint privat diakses tanpa token:
 |---|---|
 | Frontend | [React](https://react.dev/) 19, [Vite](https://vite.dev/) 8, [Bootstrap](https://getbootstrap.com/) 5 dan Bootstrap Icons, Web Speech API |
 | Backend | [NestJS](https://nestjs.com/) 12, TypeScript, class-validator, class-transformer |
-| Autentikasi & keamanan | `@nestjs/jwt` (JWT), `bcrypt` (hash password), `helmet` (security header), `@nestjs/throttler` (rate limiting) |
+| Autentikasi & keamanan | `@nestjs/jwt` (JWT), `bcrypt` (hash password), `helmet` (security header), guard sendiri (rate limiting) |
 | AI | [Google Gemini](https://ai.google.dev/) lewat `@google/genai` |
 | Database | [PostgreSQL](https://www.postgresql.org/) 19, [Prisma ORM](https://www.prisma.io/) 7 dengan adapter `@prisma/adapter-pg` |
 | Pengujian | [Vitest](https://vitest.dev/), Supertest, React Testing Library, jsdom, ekstensi REST Client |
@@ -449,7 +449,7 @@ Contoh respons saat endpoint privat diakses tanpa token:
 
 ### Prasyarat
 
-- [Node.js](https://nodejs.org/) 22 LTS atau lebih baru (disarankan 24 LTS)
+- [Node.js](https://nodejs.org/) 22 LTS
 - npm
 - [PostgreSQL](https://www.postgresql.org/download/) (beserta pgAdmin untuk melihat isi database)
 
@@ -604,7 +604,7 @@ YukiKotoba_JapaneseStudy_103122430009/
 │   │   │   ├── dto/              # RegisterDto, LoginDto
 │   │   │   ├── entities/         # UserPublik, JwtPayload, LoginResponse
 │   │   │   ├── auth.controller.ts   # /auth/register, /auth/login, /auth/profil
-│   │   │   ├── auth.module.ts    # JwtModule, ThrottlerModule, Guard global
+│   │   │   ├── auth.module.ts    # JwtModule, Guard global
 │   │   │   ├── auth.service.ts   # bcrypt hash/compare dan penerbitan JWT
 │   │   │   ├── jwt-auth.guard.ts # Pemeriksa token Bearer (401 jika tidak valid)
 │   │   │   ├── public.decorator.ts     # @Public() untuk endpoint tanpa login

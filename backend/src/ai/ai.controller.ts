@@ -6,7 +6,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { BatasPermintaan, RateLimitGuard } from '../common/rate-limit.guard.js';
 import { AiService } from './ai.service.js';
 import { DrafKosakataDto } from './dto/draf-kosakata.dto.js';
 import type { HasilDraf } from './entities/draf-kosakata.entity.js';
@@ -15,8 +15,8 @@ import type { HasilDraf } from './entities/draf-kosakata.entity.js';
 const BATAS_AI = { limit: 10, ttl: 60_000 };
 
 // Tidak ada @Public(), jadi endpoint ini PRIVAT: JwtAuthGuard (global) mewajibkan login
-@UseGuards(ThrottlerGuard)
-@Throttle({ default: BATAS_AI })
+@UseGuards(RateLimitGuard)
+@BatasPermintaan(BATAS_AI)
 @Controller('ai')
 export class AiController {
   constructor(private readonly aiService: AiService) {}
